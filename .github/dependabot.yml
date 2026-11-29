@@ -30,6 +30,11 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    # TypeScript majors wait until SvelteKit, svelte-check and typescript-eslint accept them as a peer
+    # (decision #104). Minors and patches still arrive with the group.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: "/"
