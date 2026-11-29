@@ -43,8 +43,10 @@
 				class="button touch-target"
 				type={index === 0 ? 'submit' : 'button'}
 				disabled={isEmpty}
-				onclick={() => submit(index)}>{button.label}</button
+				onclick={() => submit(index)}
 			>
+				{button.label}
+			</button>
 		{/each}
 	</div>
 </form>

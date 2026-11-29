@@ -30,6 +30,12 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    # TypeScript stays on 6.0.x until SvelteKit, svelte-check and typescript-eslint accept the next
+    # version as a peer (decision #104); typescript-eslint caps it below 6.1.0. Patches still arrive
+    # with the group.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker
     directory: "/"
