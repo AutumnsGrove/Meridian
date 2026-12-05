@@ -7,7 +7,7 @@
 # Base images are pinned by digest and kept fresh by Dependabot. When bumping one, take the digest
 # from the registry's index manifest, not from a tag.
 
-FROM node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS web
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS web
 
 # The version CI and the lockfile were written with. pnpm refuses a different major silently, so it is
 # named here rather than left to corepack's default.
