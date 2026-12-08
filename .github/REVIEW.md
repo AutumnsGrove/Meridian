@@ -14,8 +14,7 @@ here on a missing binary, which is the environment and never a finding.
 ## Spend them on running the thing
 
 CI (`ci.yml`) runs on a push to `main` and by hand, not on pull requests, so a pull request head has
-**no CI run behind it** and nothing else has tested it. `review the diff` in `gh pr checks` is the
-optional OpenRouter reviewer in `review.yml`, off until the owner enables it; it is not this job.
+**no CI run behind it** and nothing else has tested it.
 
 1. **Reproduce the bug the pull request says it fixed.** Work in a `git worktree add
 /tmp/meridian-probe HEAD`;
