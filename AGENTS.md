@@ -105,14 +105,8 @@ Read [docs/REVIEW-BRIEF.md](docs/REVIEW-BRIEF.md) first: it lists the hard const
 that enforces each, the six trust boundaries, the fuzz targets, the decisions most likely to erode and
 four review lanes.
 
-There is also an optional automated reviewer, [`.github/workflows/review.yml`](.github/workflows/review.yml),
-for changes that arrive as pull requests. It asks Pi, through OpenRouter, to review the diff against
-the brief and [docs/STANDARDS.md](docs/STANDARDS.md) and posts one comment, or none. It is **off until
-the owner enables it**: add the repository secret `OPENROUTER_API_KEY` and set `REVIEW_MODEL` to the
-model id OpenRouter knows, such as `deepseek/deepseek-v4.1-flash-1017` (as a repository variable,
-which is the right place for it; a secret of the same name also works). The provider is always
-OpenRouter, which is the only credential the job has. Drafts, documentation-only pull requests and
-forks are skipped, and the agent sees only the base checkout with read-only tools.
+Pull requests are reviewed by `pi-review` alone (`.github/workflows/pi-review.yml`, configured in
+`.github/pi-review.json`). There is no second reviewer: decision #106 removed the OpenRouter one.
 
 ## When you need the owner
 
@@ -148,7 +142,7 @@ in [docs/OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md) with a recommendation and do
 ## Pull request reviews
 
 `pi-review` reviews every pull request. It checks out the merge commit, installs, and runs the code, so it
-takes minutes rather than seconds. Its check is the **`review / review`** row of `gh pr checks`. The `review the diff` row is the optional OpenRouter reviewer in `review.yml`, off until the owner enables it; it is not this job and its green tick means nothing.
+takes minutes rather than seconds. Its check is the **`review / review`** row of `gh pr checks`.
 
 **Do not push while `pi-review` is reading.** The `pi-review` workflow cancels its own superseded run, so a push cancels the review in flight, and a cancelled run has already
 read most of the pull request and spent most of what it was going to spend. Pushing to be fast is the
