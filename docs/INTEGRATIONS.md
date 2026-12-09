@@ -26,6 +26,7 @@ Re-verify before implementing a phase — these are the facts the config depends
 | Pixelsort † | `GET /api/usage` | `{"used_bytes","budget_bytes","runs",…}` | vitals: disk as `used_bytes / budget_bytes`, and `runs` as the Archive count |
 | Harbor § | `GET http://localhost:8897/healthz` | `{"status":"ok","version":"r52.13940dc"}` | health + build vital. Exempt from Harbor's identity lock only when the Tailscale header is absent; the probe host must be in `HARBOR_ALLOWED_HOSTS` |
 | Sepia ‡ | `GET http://localhost:8893/healthz` | `{"status":"ok","version":"r116.254c9ae"}` | health + build vital. Two static fields, never the agent loop or SQLite: a chat turn takes tens of seconds, so anything that waited on it would flap the tile |
+| Vesper ¶ | `GET http://localhost:8900/healthz` | `{"status":"ok","version":"r74.2a5b5ce"}` | health + build vital. Exempt from Vesper's identity lock by design (`/healthz` is the one unguarded route), and it never waits on the database, a synthesis job or a lock, so polling it is free |
 
 † Pixelsort was added later than the rest of this table, so its rows are the one exception to the
 “called against the live box on 2026-10-23” line above: the endpoints were checked against the live
@@ -52,6 +53,13 @@ config change.
 - **The vital will move.** `saved_this_week` is the field that answers "am I using it", but it arrives
   with Harbor's phase 2. The tile shows the build stamp until then rather than a permanently empty
   vital.
+
+¶ Vesper's row was checked against the live service on **2026-12-09**, the day its tile was added
+(`curl -s localhost:8900/healthz` → `r74.2a5b5ce`). There is no vital beyond the build stamp, and that is
+the plan's answer rather than a shortcut (its `PLAN.md`, the intake sheet): a count of documents or
+chapters would need a route that does not exist until the player (its S1), and the build stamp is the same
+signal every sibling tile shows. Its four buttons were each pressed once on install day, with a receipt in
+`control/outbox/audit.jsonl`.
 
 Outpost is deliberately absent: it is not deployed, and a probe for a service that is not installed
 is a permanently red tile (Meridian #19). Its reserved shape is in that issue, not here.
@@ -86,6 +94,7 @@ nothing about the probe changes.
 | Polaris | version/build stamp | confirms the last deploy actually landed | degraded |
 | Warbler | version/build stamp | confirms the last deploy actually landed | degraded |
 | Sepia | version/build stamp | the same signal, and the only cheap one: a review count would need a new route, and the agent path must never be behind a probe | degraded |
+| Vesper | version/build stamp | the same signal again, and the plan says so explicitly (its D-sheet names the vital before the tile existed); a document count needs the player's routes | degraded |
 | SearXNG | none (health only) | it either answers or it doesn't | down |
 | Vaultwarden | none (health only) | no unauthenticated API worth the exposure | down |
 | her-go | none | no web surface; unit state from `status/host.json`, so the dot is real | down if the unit is inactive |
