@@ -167,7 +167,7 @@
 	}
 
 	.deck {
-		fill: oklch(100% 0 0 / 0.24);
+		fill: var(--color-deck);
 	}
 
 	.outline {
@@ -229,7 +229,7 @@
 	}
 
 	.ship.lit {
-		filter: brightness(1.3) drop-shadow(0 0 7px oklch(100% 0 0 / 0.35));
+		filter: brightness(1.3) var(--glow-lit);
 	}
 
 	@keyframes sail {

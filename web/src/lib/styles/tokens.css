@@ -34,6 +34,14 @@
 	--color-water: oklch(18.5% 0.03 235);
 	--color-water-line: oklch(27% 0.03 235);
 	--color-quay: oklch(26% 0.022 235);
+	--color-deck: oklch(100% 0 0 / 0.24); /* the light on a ship's deck */
+	--color-edge: oklch(100% 0 0 / 0.07); /* the hairline round an icon */
+
+	/* depth, used sparingly: an icon on the shelf, the search dock, the folded bar, a lit ship */
+	--shadow-icon: 0 6px 16px oklch(0% 0 0 / 0.35);
+	--shadow-float: 0 14px 40px oklch(0% 0 0 / 0.5);
+	--shadow-bar: 0 10px 30px oklch(0% 0 0 / 0.35);
+	--glow-lit: drop-shadow(0 0 7px oklch(100% 0 0 / 0.35));
 
 	--font-ui: 'Lexend Variable', system-ui, sans-serif;
 	--font-display: 'Bricolage Grotesque Variable', 'Lexend Variable', system-ui, sans-serif;

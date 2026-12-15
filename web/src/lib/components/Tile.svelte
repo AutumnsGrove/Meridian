@@ -104,8 +104,8 @@
 
 	.icon :global(.app-icon) {
 		box-shadow:
-			0 0 0 1px oklch(100% 0 0 / 0.07),
-			0 6px 16px oklch(0% 0 0 / 0.35);
+			0 0 0 1px var(--color-edge),
+			var(--shadow-icon);
 		transition: transform 0.15s;
 	}
 

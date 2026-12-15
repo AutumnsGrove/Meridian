@@ -2,8 +2,20 @@ import { loadStatus, serviceNamed } from '../../../test/golden';
 import { describe, expect, test } from 'vitest';
 import type { PollState } from './poller';
 import { initialPollState } from './poller';
-import { bannerText, restartHref, statusWord, summaryLabel, vitalText, vitalTone } from './status';
-import { SERVICE_STATUSES } from '#lib/api/types';
+import {
+	bannerText,
+	checkedLabel,
+	downServices,
+	foldedLabel,
+	harbourLabel,
+	headline,
+	restartHref,
+	statusWord,
+	summaryLabel,
+	vitalText,
+	vitalTone
+} from './status';
+import { SERVICE_STATUSES, type Status } from '#lib/api/types';
 
 const status = loadStatus('status.all-ok.golden.json');
 const now = Date.parse(status.generated_at);
@@ -28,7 +40,82 @@ describe('statusWord', () => {
 
 describe('summaryLabel', () => {
 	test('is the up count over the total, as the server counted them', () => {
-		expect(summaryLabel(status)).toBe('4/4 up');
+		expect(summaryLabel(status)).toBe('4 of 4 up');
+	});
+});
+
+/** The all-ok fixture with these services set to these states. */
+function withStates(
+	states: Record<string, Status['sections'][number]['services'][number]['status']>
+): Status {
+	const sections = status.sections.map((section) => ({
+		...section,
+		services: section.services.map((s) =>
+			s.name in states ? { ...s, status: states[s.name]! } : s
+		)
+	}));
+	return { ...status, sections };
+}
+
+describe('headline', () => {
+	test('says everything is up when it is', () => {
+		expect(headline(status)).toEqual({ alert: null, text: 'All 4 up.' });
+	});
+
+	test('names the service that is down, first, so it can be drawn in rose', () => {
+		const down = loadStatus('status.one-down.golden.json');
+		expect(headline(down)).toEqual({ alert: 'Jellyfin', text: ' needs you.' });
+	});
+
+	test('names two down services, and counts three or more', () => {
+		expect(headline(withStates({ Jellyfin: 'down', Gitea: 'down' }))).toEqual({
+			alert: 'Jellyfin and Gitea',
+			text: ' need you.'
+		});
+		expect(headline(withStates({ Jellyfin: 'down', Gitea: 'down', Metrics: 'down' }))).toEqual({
+			alert: '3 services',
+			text: ' need you.'
+		});
+	});
+
+	test('does not call a degraded estate all up, even though the server counts it as up', () => {
+		const degraded = loadStatus('status.degraded-stale-vital.golden.json');
+		expect(headline(degraded)).toEqual({ alert: null, text: 'Up, mostly.' });
+	});
+
+	test('falls back to the plain count when some services have not answered yet', () => {
+		const unknown = { ...withStates({ Jellyfin: 'unknown' }), summary: { up: 3, total: 4 } };
+		expect(headline(unknown)).toEqual({ alert: null, text: '3 of 4 up.' });
+	});
+});
+
+describe('foldedLabel', () => {
+	test('says the headline in two or three words for the folded bar', () => {
+		expect(foldedLabel(status)).toBe('All 4 up');
+		expect(foldedLabel(loadStatus('status.one-down.golden.json'))).toBe('Jellyfin down');
+		expect(foldedLabel(loadStatus('status.degraded-stale-vital.golden.json'))).toBe('Up, mostly');
+	});
+});
+
+describe('harbourLabel', () => {
+	test('is the count the harbour draws, as one sentence for a screen reader', () => {
+		expect(harbourLabel(status)).toBe('4 of 4 services in their berths');
+	});
+});
+
+describe('checkedLabel', () => {
+	test('says how fresh the page is, in the same steps as every other age on it', () => {
+		expect(checkedLabel(status, now)).toBe('checked just now');
+		expect(checkedLabel(status, now + 8_000)).toBe('checked just now');
+		expect(checkedLabel(status, now + 3 * 60_000)).toBe('checked 3m ago');
+	});
+});
+
+describe('downServices', () => {
+	test('lists every down service, across sections, in config order', () => {
+		const down = withStates({ Gitea: 'down', Jellyfin: 'down' });
+		expect(downServices(down).map((s) => s.name)).toEqual(['Jellyfin', 'Gitea']);
+		expect(downServices(status)).toEqual([]);
 	});
 });
 

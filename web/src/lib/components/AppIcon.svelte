@@ -68,7 +68,7 @@
 		height: var(--size);
 		overflow: hidden;
 		border-radius: calc(var(--size) * 0.28);
-		box-shadow: 0 0 0 1px oklch(100% 0 0 / 0.07);
+		box-shadow: 0 0 0 1px var(--color-edge);
 	}
 
 	.tile {

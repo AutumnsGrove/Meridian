@@ -18,9 +18,57 @@ export function statusWord(status: ServiceStatus): string {
 	return STATUS_WORDS[status];
 }
 
-/** The one-line summary beside the wordmark. */
+/** The count under the headline, as the server counted it: degraded is up, disabled is not counted. */
 export function summaryLabel(status: Status): string {
-	return `${status.summary.up}/${status.summary.total} up`;
+	return `${status.summary.up} of ${status.summary.total} up`;
+}
+
+/** Every down service, across sections, in config order. */
+export function downServices(status: Status): Service[] {
+	return status.sections.flatMap((section) => section.services.filter((s) => s.status === 'down'));
+}
+
+/** Who is down, as the headline names them: one or two by name, three or more by count. */
+function downNames(down: Service[]): string {
+	if (down.length <= 2) return down.map((s) => s.name).join(' and ');
+	return `${down.length} services`;
+}
+
+const anyDegraded = (status: Status): boolean =>
+	status.sections.some((section) => section.services.some((s) => s.status === 'degraded'));
+
+/**
+ * The state of the estate in words (docs/DESIGN.md "Launcher"). `alert` is the part drawn in rose,
+ * the names of what is down; `text` is the rest. Degraded counts as up on the server, so it is
+ * checked before the count, or a degraded estate would read as all up.
+ */
+export function headline(status: Status): { alert: string | null; text: string } {
+	const down = downServices(status);
+	if (down.length > 0) {
+		return { alert: downNames(down), text: down.length === 1 ? ' needs you.' : ' need you.' };
+	}
+	if (anyDegraded(status)) return { alert: null, text: 'Up, mostly.' };
+	const { up, total } = status.summary;
+	if (up === total) return { alert: null, text: `All ${total} up.` };
+	return { alert: null, text: `${up} of ${total} up.` };
+}
+
+/** The headline in two or three words, for the bar the harbour folds into. */
+export function foldedLabel(status: Status): string {
+	const down = downServices(status);
+	if (down.length > 0) return `${downNames(down)} down`;
+	return headline(status).text.replace(/\.$/, '');
+}
+
+/** The harbour's accessible name: the count it draws, and nothing else. */
+export function harbourLabel(status: Status): string {
+	return `${status.summary.up} of ${status.summary.total} services in their berths`;
+}
+
+/** How fresh the page is, from the server's own clock. */
+export function checkedLabel(status: Status, now: number): string {
+	const age = ageLabel(status.generated_at, now);
+	return age === 'now' ? 'checked just now' : `checked ${age} ago`;
 }
 
 /**

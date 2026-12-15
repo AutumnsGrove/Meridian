@@ -18,7 +18,10 @@ export default tseslint.config(
 				document: 'readonly',
 				fetch: 'readonly',
 				setTimeout: 'readonly',
-				clearTimeout: 'readonly'
+				clearTimeout: 'readonly',
+				HTMLElement: 'readonly',
+				Image: 'readonly',
+				IntersectionObserver: 'readonly'
 			},
 			parserOptions: { parser: tseslint.parser }
 		},

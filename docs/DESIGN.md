@@ -44,6 +44,14 @@ Raw values live in one file (`web/src/lib/styles/tokens.css`), and only there.
   --color-water:      oklch(18.5% 0.030 235);
   --color-water-line: oklch(27% 0.030 235);
   --color-quay:       oklch(26% 0.022 235);
+  --color-deck:       oklch(100% 0 0 / 0.24);   /* the light on a ship's deck */
+  --color-edge:       oklch(100% 0 0 / 0.07);   /* the hairline round an icon */
+
+  /* depth, used sparingly: an icon on the shelf, the search dock, the folded bar, a lit ship */
+  --shadow-icon:  0 6px 16px oklch(0% 0 0 / 0.35);
+  --shadow-float: 0 14px 40px oklch(0% 0 0 / 0.5);
+  --shadow-bar:   0 10px 30px oklch(0% 0 0 / 0.35);
+  --glow-lit:     drop-shadow(0 0 7px oklch(100% 0 0 / 0.35));
 
   --font-ui: 'Lexend Variable', system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Lexend Variable', system-ui, sans-serif;
@@ -80,7 +88,7 @@ Phone (16px gutters):
 │ │ ▮ ▮ ▮ ▮ ┆ ▮ │ ▮ ▮ ▮ ▮ ┆ ▮ ▮  │ │  ← one berth per service, grouped by section
 │ │ ▼ ▼ ▼ ▼ ✕ ▼ │ ▼ ▼ ▼ ▼   ▼ ▼  │ │
 │ │ All 12 up.                  │ │  ← the headline: the state, in words
-│ │ 12 of 12 up · checked 8s ago│ │
+│ │ 12 of 12 up · checked 3m ago│ │
 │ ╰─────────────────────────────╯ │
 │ ┌─────────────────────────────┐ │
 │ │ [~] bwmon is down  restart →│ │  ← only when something is down: one link
@@ -129,9 +137,12 @@ another. A Lucide glyph or a letter tile has no colour of its own, so it sits on
 derived from the service id, from a fixed set that avoids the rose of `down`. No colour is
 configured and none is hard-coded (decision #38).
 
-**The headline** is the state, as big as the screen allows: "All 12 up." when everything answers;
-"Up, mostly." when something is degraded; "<name> needs you." when something is down, with the
-name in rose. Under it, one dim line: `12 of 12 up · checked 8s ago`.
+**The headline** is the state, as big as the screen allows, checked in this order: "<name> needs
+you." when something is down, with the name in rose (two names joined with "and", three or more as
+"3 services need you."); "Up, mostly." when something is degraded, because the server counts
+degraded as up; "All 12 up." when the count is whole; otherwise the plain count, "9 of 12 up.".
+Under it, one dim line: `12 of 12 up · checked just now`, aged in the same steps as every other age
+on the page (`checked 3m ago`).
 
 **After the first scroll the harbour folds into a bar**: a 56px strip pinned to the top with the
 mark, the miniature harbour and the state in two or three words ("All 12 up", "✕ bwmon down"). It
