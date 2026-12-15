@@ -11,6 +11,7 @@ Open [index.html](index.html) first: it previews all three directions and lists 
 | `harbour.html` | A: the estate drawn as Meridian's harbour mark, berths below |
 | `shelf.html` | B: icon-first Home Screen, healthy is quiet, search in a thumb dock |
 | `almanac.html` | C: a front page, with the headline as a sentence and the services as a ledger |
+| `harbour-shelf.html` | B+A, leading after round one: B's shelf under a hero card that draws A's harbour from live state |
 
 Each file is self-contained and renders the same estate from one inline data block, in three frames:
 phone with everything up, phone with one service down and one degraded, and desktop at 1440. The app icons

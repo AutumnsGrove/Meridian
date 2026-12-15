@@ -22,6 +22,11 @@ h1 { margin: 0; font: 500 44px/1.05 'Newsreader', serif; letter-spacing: -0.02em
 .dir dt { color: oklch(58% 0.012 70); }
 .dir dd { margin: 0; }
 .open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: oklch(82% 0.10 205); text-decoration: none; font-weight: 500; }
+.lead-dir { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 36px; align-items: center; }
+.lead-text { display: flex; flex-direction: column; gap: 14px; max-width: 60ch; }
+.lead-dir h2 { font-size: 34px; }
+.tag { color: oklch(82% 0.10 205) !important; font-size: 13px; }
+@media (max-width: 760px) { .lead-dir { grid-template-columns: 1fr; } }
 h3 { margin: 64px 0 16px; font: 500 30px 'Newsreader', serif; color: oklch(95% 0.01 75); }
 ol { max-width: 78ch; padding-left: 22px; display: grid; gap: 12px; }
 ol b { color: oklch(93% 0.01 75); font-weight: 500; }
@@ -37,6 +42,20 @@ ol b { color: oklch(93% 0.01 75); font-weight: 500; }
   link to its control row, two visible search buttons, no state-changing buttons, and 44px targets. The
   icons here are stand-ins drawn to the house rule, not the real art.</p>
 
+  <article class="dir lead-dir">
+    <div class="peek"><iframe src="harbour-shelf.html#peek" loading="lazy" tabindex="-1" title="Hybrid preview"></iframe></div>
+    <div class="lead-text">
+      <p class="tag">Leading, after the first round</p>
+      <h2><a href="harbour-shelf.html">B+A. The shelf, with a harbour</a></h2>
+      <p>Mostly B: the icon shelf, the headline in words, search in the thumb dock. A's harbour becomes the
+      hero card, and the headline sits in its water. The harbour also gives every state a mark that is not
+      just colour, so the shelf can mark only problems and DESIGN.md's rule still holds.</p>
+      <dl><dt>Feels like</dt><dd>your Home Screen, moored at your own harbour</dd><dt>Bold move</dt><dd>the brand mark becomes the status display</dd><dt>Cost</dt><dd>B's code plus one SVG component; the ship colours come from each tile's icon</dd></dl>
+      <a class="open" href="harbour-shelf.html">Open B+A →</a>
+    </div>
+  </article>
+
+  <h3 style="margin-top: 56px">The first round</h3>
   <div class="dirs">
     <article class="dir">
       <div class="peek"><iframe src="harbour.html#peek"loading="lazy" tabindex="-1" title="Direction A preview"></iframe></div>
