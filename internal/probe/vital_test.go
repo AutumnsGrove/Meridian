@@ -90,6 +90,20 @@ func TestJSONField_FormatsTheValue(t *testing.T) {
 			probe: config.Probe{Path: "databases.mirror"},
 			want:  "ok",
 		},
+		{
+			// A tile has room for a word or a version, not a document: a long string is cut to 256 bytes.
+			name:  "a long string is clipped",
+			body:  `{"note":"` + strings.Repeat("a", 5000) + `"}`,
+			probe: config.Probe{Path: "note"},
+			want:  strings.Repeat("a", 253) + "…",
+		},
+		{
+			// 253 lands inside a two-byte rune, so the cut steps back to the rune before it.
+			name:  "a long string is clipped on a rune boundary",
+			body:  `{"note":"` + strings.Repeat("é", 200) + `"}`,
+			probe: config.Probe{Path: "note"},
+			want:  strings.Repeat("é", 126) + "…",
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
