@@ -21,7 +21,7 @@
 		tileMeta
 	} from '#lib/state/status';
 
-	// The shelf with a harbour (docs/DESIGN.md "Launcher", decision #107).
+	// The shelf with a harbour (docs/DESIGN.md "Launcher", decision #109).
 	const live = createLiveStatus();
 	const ships = createShipColours();
 	onMount(live.start);

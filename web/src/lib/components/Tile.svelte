@@ -33,7 +33,7 @@
 {#snippet body()}
 	<span class="icon">
 		<AppIcon {service} />
-		<!-- Healthy is quiet on the shelf: its docked ship in the harbour is its mark (decision #107). -->
+		<!-- Healthy is quiet on the shelf: its docked ship in the harbour is its mark (decision #109). -->
 		{#if service.status !== 'ok'}
 			<span class="badge badge-{service.status}">
 				<StatusMark status={service.status} showLabel={false} />

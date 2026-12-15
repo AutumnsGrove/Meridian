@@ -1,4 +1,4 @@
-// Colour for the shelf and the harbour, derived rather than configured (decision #107): an image
+// Colour for the shelf and the harbour, derived rather than configured (decision #109): an image
 // icon brings its own colour, and anything else takes a hue from its service id. Pure functions, so
 // the canvas that reads an image's pixels stays at the edge.
 

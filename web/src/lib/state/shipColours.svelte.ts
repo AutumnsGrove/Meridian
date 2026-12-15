@@ -1,4 +1,4 @@
-// Ship paint for the harbour (decision #107). An image icon is measured once in the browser and its
+// Ship paint for the harbour (decision #109). An image icon is measured once in the browser and its
 // average colour, pinned to the harbour's lightness, paints its ship. Everything else is left to its
 // derived hue, which the harbour fills in itself.
 

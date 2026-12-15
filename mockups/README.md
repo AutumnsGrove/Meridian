@@ -16,13 +16,13 @@ open without a toolchain is a mockup that gets looked at.
 - Destructive actions are two-step, outlined (never filled), with the cancel button wider.
 - Sections: **Everyday**, **Backbone**.
 - Status marks are shape + colour: `●` ok, `◐` degraded, `✕` down, `○` unknown, `—` disabled. On
-  the launcher a healthy service's mark is its docked ship in the harbour, not a dot (decision #107).
+  the launcher a healthy service's mark is its docked ship in the harbour, not a dot (decision #109).
 
 ## The launcher
 
 [`explore/harbour-shelf.html`](explore/harbour-shelf.html) is the launcher's mockup: everything up,
 something down, the folded bar after the first scroll, and the desktop. The `launcher-*.html` files
-below are the first launcher (before decision #107), kept as a record and **no longer the spec**.
+below are the first launcher (before decision #109), kept as a record and **no longer the spec**.
 
 ## Screens, in priority order
 

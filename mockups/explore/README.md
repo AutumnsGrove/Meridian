@@ -1,7 +1,7 @@
 # Explorations
 
 Design directions for a stronger launcher, opened in December 2026. **`harbour-shelf.html` was
-adopted** (decision #107) and is the launcher's mockup now; [../../docs/DESIGN.md](../../docs/DESIGN.md)
+adopted** (decision #109) and is the launcher's mockup now; [../../docs/DESIGN.md](../../docs/DESIGN.md)
 "Launcher" is the spec. The other three files are the round that chose it, kept for the reasoning.
 The launcher mockups one level up predate it; the control mockups there are still current.
 

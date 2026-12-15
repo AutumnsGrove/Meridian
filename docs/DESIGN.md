@@ -68,12 +68,12 @@ Raw values live in one file (`web/src/lib/styles/tokens.css`), and only there.
 Type: Lexend, same as Polaris and Ivy, self-hosted via `@fontsource-variable/lexend` — no runtime
 font fetch, since this box may be offline-ish and every other project here already avoids it.
 The launcher's headline and the shelf's section titles use Bricolage Grotesque, self-hosted the same
-way (decision #108); everything you tap stays Lexend. Vital numbers use
+way (decision #110); everything you tap stays Lexend. Vital numbers use
 `font-variant-numeric: tabular-nums` so values don't jitter as they change.
 
 ## Launcher
 
-The shelf with a harbour (decision #107; mockup `mockups/explore/harbour-shelf.html`). The page is a
+The shelf with a harbour (decision #109; mockup `mockups/explore/harbour-shelf.html`). The page is a
 Home Screen of app icons under a hero that draws Meridian's own mark, the harbour seen from above,
 from live state. A docked ship is a healthy service, so the shelf can stay quiet and mark only
 problems.
