@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import {
+	cpSync,
 	createWriteStream,
 	existsSync,
 	mkdirSync,
@@ -72,6 +73,10 @@ function writeConfig(appAddress: string, stubAddress: string): void {
 		text = text.replaceAll(from, to);
 	}
 	writeFileSync(configPath, text);
+	// The gateway serves image icons from icons/ beside the config (decision #43), so they travel with it.
+	cpSync(join(repoRoot, 'testdata', 'portable', 'icons'), join(runDir, 'icons'), {
+		recursive: true
+	});
 }
 
 /**
