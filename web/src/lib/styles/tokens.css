@@ -30,11 +30,19 @@
 	--status-down: oklch(68% 0.17 25);
 	--status-unknown: oklch(58% 0.01 65);
 
+	/* the harbour: the one cool surface on the page, so its water reads as water */
+	--color-water: oklch(18.5% 0.03 235);
+	--color-water-line: oklch(27% 0.03 235);
+	--color-quay: oklch(26% 0.022 235);
+
 	--font-ui: 'Lexend Variable', system-ui, sans-serif;
-	--fs-vital: 22px; /* the one number on a tile */
+	--font-display: 'Bricolage Grotesque Variable', 'Lexend Variable', system-ui, sans-serif;
+	--fs-headline: 42px; /* the state of the estate, in words; 72px from 768px */
 	--fs-name: 15px;
 	--fs-meta: 12px;
 	--radius: 10px;
+	--icon: 64px; /* an app icon on the shelf; 76px from 768px */
+	--radius-icon: 18px; /* Meridian owns the shape, the app owns the art */
 	--touch: 44px; /* minimum tap target, no exceptions */
 }
 
@@ -94,7 +102,8 @@ a {
 	min-height: var(--touch);
 }
 
-/* The only animations are the pending dot pulse and the armed-stop shake; both are optional. */
+/* Every animation is optional: the pending dot pulse, the armed-stop shake, and the launcher's ships
+   sailing in, the down berth's ripple and the folded bar's slide (docs/DESIGN.md "Accessibility"). */
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
