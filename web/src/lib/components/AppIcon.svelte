@@ -17,7 +17,11 @@
 	let { service }: { service: { id: string; name: string; icon: Icon } } = $props();
 
 	const colours = $derived(tileColours(hueForId(service.id)));
-	const image = $derived('image' in service.icon ? service.icon.image : null);
+	/** The image path that failed to load, so a missing file shows the letter, not a broken picture. */
+	let broken = $state<string | null>(null);
+	const image = $derived(
+		'image' in service.icon && service.icon.image !== broken ? service.icon.image : null
+	);
 	const loader = $derived(
 		'lucide' in service.icon ? GLYPHS[glyphKey(service.icon.lucide)] : undefined
 	);
@@ -42,12 +46,14 @@
 </script>
 
 {#if image}
-	<span class="app-icon" aria-hidden="true"><img src={image} alt="" /></span>
+	<span class="app-icon" aria-hidden="true">
+		<img src={image} alt="" onerror={() => (broken = image)} />
+	</span>
 {:else}
 	<span
-		class="app-icon tile"
+		class="app-icon ground"
 		aria-hidden="true"
-		style="--tile: {colours.background}; --ink: {colours.ink}"
+		style="--ground: {colours.background}; --ink: {colours.ink}"
 	>
 		{#if glyph}
 			{@const Glyph = glyph}
@@ -71,8 +77,8 @@
 		box-shadow: 0 0 0 1px var(--color-edge);
 	}
 
-	.tile {
-		background: var(--tile);
+	.ground {
+		background: var(--ground);
 		color: var(--ink);
 	}
 

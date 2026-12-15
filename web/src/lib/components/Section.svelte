@@ -61,7 +61,8 @@
 
 	.apps {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		/* Four to a row on a 390px phone, fewer at 200% zoom, more on a desktop: the width decides. */
+		grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
 		gap: 20px 10px;
 		margin: 0;
 		padding: 0;
@@ -81,7 +82,7 @@
 
 	@media (min-width: 768px) {
 		.apps {
-			grid-template-columns: repeat(8, minmax(0, 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 			gap: 28px 12px;
 		}
 

@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import AppIcon from './AppIcon.svelte';
 
@@ -13,6 +13,17 @@ describe('AppIcon', () => {
 		const img = container.querySelector('img');
 		expect(img?.getAttribute('src')).toBe('/icons/gitea.png');
 		expect(img?.getAttribute('alt')).toBe('');
+	});
+
+	test('falls back to the letter when the image cannot be loaded, never a broken picture', async () => {
+		const { container } = render(AppIcon, {
+			service: { ...service, icon: { image: '/icons/missing.png' } }
+		});
+
+		await fireEvent.error(container.querySelector('img')!);
+
+		expect(container.querySelector('img')).toBeNull();
+		expect(container.textContent?.trim()).toBe('G');
 	});
 
 	test('draws a Lucide glyph on a tile in the service’s derived hue', async () => {

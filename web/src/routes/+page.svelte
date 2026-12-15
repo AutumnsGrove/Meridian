@@ -176,6 +176,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		flex-wrap: wrap;
 		gap: 12px;
 		min-height: var(--touch);
 	}
@@ -340,8 +341,8 @@
 	}
 
 	.bar-harbour {
-		flex: none;
-		width: 136px;
+		flex: 0 1 136px;
+		min-width: 0;
 	}
 
 	.bar-state {
@@ -392,6 +393,15 @@
 
 		.dock :global(.search) {
 			max-width: 760px;
+			flex-direction: row;
+		}
+
+		.dock :global(.search .field) {
+			flex: 1;
+		}
+
+		.dock :global(.search .buttons .button) {
+			padding: 0 22px;
 		}
 	}
 </style>

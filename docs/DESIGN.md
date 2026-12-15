@@ -152,7 +152,9 @@ hero and the shelf already say everything it does. Desktop has no bar.
 **App icon anatomy.** The icon comes from config (decision #43): a local image is shown as is,
 clipped to `--radius-icon`, because the app owns its art and Meridian owns the shape. A Lucide glyph
 is drawn in light ink on its derived hue. With neither, or when a glyph name does not exist, the
-first letter of the name stands in. Under the icon: the name, then one line, in this order of
+first letter of the name stands in. Glyph names are only known at runtime, so every Lucide glyph is
+its own lazily loaded chunk of about half a kilobyte: the build carries all of them (about 1.2 MB
+of the embedded app) and a browser fetches only the few its config names. Under the icon: the name, then one line, in this order of
 precedence:
 
 1. a down service that can be restarted: `restart →`, and the whole cell links to its control row;
