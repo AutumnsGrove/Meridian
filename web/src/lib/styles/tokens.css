@@ -46,6 +46,13 @@
 	--touch: 44px; /* minimum tap target, no exceptions */
 }
 
+@media (min-width: 768px) {
+	:root {
+		--fs-headline: 72px;
+		--icon: 76px;
+	}
+}
+
 *,
 *::before,
 *::after {

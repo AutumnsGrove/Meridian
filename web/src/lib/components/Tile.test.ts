@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import { loadStatus, serviceNamed } from '../../../test/golden';
 import type { Vital } from '#lib/api/types';
@@ -83,6 +83,65 @@ describe('Tile', () => {
 
 		const value = screen.getByText('1.22.0 · 9m ago');
 		expect(value.className).toContain('vital-failed');
+	});
+
+	test('a healthy tile draws no mark, because its docked ship already does', () => {
+		const { container } = render(Tile, { service: gitea, now });
+
+		expect(container.querySelector('.badge')).toBeNull();
+		expect(screen.getByText('healthy')).toBeTruthy();
+	});
+
+	test.each(['degraded', 'down', 'unknown', 'disabled'] as const)(
+		'a %s tile wears its mark on the icon',
+		(status) => {
+			const { container } = render(Tile, { service: { ...gitea, status }, now });
+
+			expect(container.querySelector(`.badge .mark-${status}`)).toBeTruthy();
+		}
+	);
+
+	test('draws the first vital and reads any others to a screen reader', () => {
+		const second: Vital = { ...gitea.vitals[0]!, label: 'commits', value: '12' };
+
+		const { container } = render(Tile, {
+			service: { ...gitea, vitals: [gitea.vitals[0]!, second] },
+			now
+		});
+
+		expect(container.querySelector('.under')?.textContent).toContain('1.22.0');
+		expect(screen.getByText('12').closest('.visually-hidden')).toBeTruthy();
+	});
+
+	test('a disabled service says it is off rather than showing an old reading', () => {
+		render(Tile, { service: { ...gitea, status: 'disabled' }, now });
+
+		expect(screen.getByText('off')).toBeTruthy();
+		expect(screen.queryByText('1.22.0')).toBeNull();
+	});
+
+	test('a down service with a restart still tells a screen reader why it is down', () => {
+		render(Tile, { service: { ...gitea, status: 'down', reason: 'connection refused' }, now });
+
+		expect(screen.getByText('restart →')).toBeTruthy();
+		expect(screen.getByText('connection refused').closest('.visually-hidden')).toBeTruthy();
+	});
+
+	test('pointing at a tile says which service it is, so the harbour can light its ship', async () => {
+		const pointed: (string | null)[] = [];
+		render(Tile, { service: gitea, now, onpoint: (id: string | null) => pointed.push(id) });
+
+		const link = screen.getByRole('link');
+		await fireEvent.pointerEnter(link);
+		await fireEvent.pointerLeave(link);
+
+		expect(pointed).toEqual(['gitea', null]);
+	});
+
+	test('shows the app’s icon, which a screen reader skips', () => {
+		const { container } = render(Tile, { service: gitea, now });
+
+		expect(container.querySelector('.app-icon')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
 	test.each([

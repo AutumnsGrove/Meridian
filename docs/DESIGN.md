@@ -145,10 +145,11 @@ first letter of the name stands in. Under the icon: the name, then one line, in 
 precedence:
 
 1. a down service that can be restarted: `restart →`, and the whole cell links to its control row;
+   its reason is read to a screen reader, and drawn in the alert card above the shelf;
 2. a down service that cannot: its reason;
 3. a disabled service: `off`;
-4. a service with a vital: the first vital's value and label (`4 need you`), with its age once it
-   has one (`0.5 GB today · 2m ago`); further vitals are read to a screen reader but not drawn;
+4. a service with a vital: the first vital's value (`4`, `3 online`), with its age once it has one
+   (`0.5 GB · 2m ago`); the label is read to a screen reader, as are any further vitals;
 5. otherwise its description.
 
 The whole cell is the link (no nested targets), so the `restart →` case replaces the link rather
