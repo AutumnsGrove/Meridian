@@ -40,6 +40,42 @@ describe('createShipColours', () => {
 		expect(measure).toHaveBeenCalledTimes(1);
 	});
 
+	test('forgets an image’s paint once the icon is no longer that image', async () => {
+		const ships = createShipColours(async () => ({ r: 255, g: 0, b: 0 }));
+
+		ships.sync(sections);
+		await vi.waitFor(() => expect(ships.colours['pictured']).toBeDefined());
+
+		const reloaded: Section[] = [
+			{
+				...sections[0]!,
+				services: [{ ...sections[0]!.services[0]!, icon: { lucide: 'sparkles' } }]
+			}
+		];
+		ships.sync(reloaded);
+
+		expect(ships.colours['pictured']).toBeUndefined();
+	});
+
+	test('ignores a measurement that lands after the icon has changed', async () => {
+		let finish: (rgb: { r: number; g: number; b: number }) => void = () => {};
+		const slow = vi.fn(() => new Promise<{ r: number; g: number; b: number }>((r) => (finish = r)));
+		const ships = createShipColours(slow);
+
+		ships.sync(sections);
+		const reloaded: Section[] = [
+			{
+				...sections[0]!,
+				services: [{ ...sections[0]!.services[0]!, icon: { lucide: 'sparkles' } }]
+			}
+		];
+		ships.sync(reloaded);
+		finish({ r: 255, g: 0, b: 0 });
+		await Promise.resolve();
+
+		expect(ships.colours['pictured']).toBeUndefined();
+	});
+
 	test('leaves a ship to its derived hue when the image cannot be read', async () => {
 		const measure = vi.fn(async () => null);
 		const ships = createShipColours(measure);

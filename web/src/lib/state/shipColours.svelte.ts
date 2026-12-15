@@ -30,18 +30,27 @@ export function measureImage(src: string): Promise<RGB | null> {
 
 export function createShipColours(measure: (src: string) => Promise<RGB | null> = measureImage) {
 	const colours = $state<Record<string, string>>({});
-	// Bookkeeping, not state: nothing renders from it, so it is a plain record rather than reactive.
-	const seen: Record<string, true> = {};
+	// The image each service's paint belongs to. Bookkeeping, not state: nothing renders from it, so it
+	// is a plain record rather than reactive.
+	const painting: Record<string, string> = {};
 
-	/** Measures any image icon not seen before; a redrawn icon has a new path and is measured again. */
+	/**
+	 * Measures an image icon the first time it is seen, and again whenever the config points the
+	 * service at a different file. A service that stops having an image loses its paint, and a
+	 * measurement that lands after its icon changed is dropped, so a reload never leaves a stale colour.
+	 */
 	function sync(sections: Section[]): void {
 		for (const service of sections.flatMap((section) => section.services)) {
-			if (!('image' in service.icon)) continue;
-			const key = `${service.id} ${service.icon.image}`;
-			if (seen[key]) continue;
-			seen[key] = true;
-			void measure(service.icon.image).then((rgb) => {
-				if (rgb) colours[service.id] = shipColour({ rgb });
+			const image = 'image' in service.icon ? service.icon.image : null;
+			if (image === painting[service.id]) continue;
+			delete colours[service.id];
+			if (image === null) {
+				delete painting[service.id];
+				continue;
+			}
+			painting[service.id] = image;
+			void measure(image).then((rgb) => {
+				if (rgb && painting[service.id] === image) colours[service.id] = shipColour({ rgb });
 			});
 		}
 	}
