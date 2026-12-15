@@ -1,8 +1,9 @@
 # Explorations
 
-Design directions for a stronger launcher, opened in December 2026. **Nothing here is adopted.** Until a
-direction is chosen and written into [../../docs/DESIGN.md](../../docs/DESIGN.md) with a decision, the
-mockups one level up remain the spec.
+Design directions for a stronger launcher, opened in December 2026. **`harbour-shelf.html` was
+adopted** (decision #107) and is the launcher's mockup now; [../../docs/DESIGN.md](../../docs/DESIGN.md)
+"Launcher" is the spec. The other three files are the round that chose it, kept for the reasoning.
+The launcher mockups one level up predate it; the control mockups there are still current.
 
 Open [index.html](index.html) first: it previews all three directions and lists the questions to settle.
 

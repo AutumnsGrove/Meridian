@@ -40,100 +40,148 @@ Raw values live in one file (`web/src/lib/styles/tokens.css`), and only there.
   --status-down:     oklch(68% 0.17 25);
   --status-unknown:  oklch(58% 0.010 65);
 
+  /* the harbour: the one cool surface on the page, so its water reads as water */
+  --color-water:      oklch(18.5% 0.030 235);
+  --color-water-line: oklch(27% 0.030 235);
+  --color-quay:       oklch(26% 0.022 235);
+
   --font-ui: 'Lexend Variable', system-ui, sans-serif;
-  --fs-vital: 22px;    /* the one number on a tile */
+  --font-display: 'Bricolage Grotesque Variable', 'Lexend Variable', system-ui, sans-serif;
+  --fs-headline: 42px; /* the state of the estate, in words; 72px from 768px */
   --fs-name: 15px;
   --fs-meta: 12px;
   --radius: 10px;
+  --icon: 64px;        /* an app icon on the shelf; 76px from 768px */
+  --radius-icon: 18px; /* Meridian owns the shape, the app owns the art */
   --touch: 44px;       /* minimum tap target, no exceptions */
 }
 ```
 
 Type: Lexend, same as Polaris and Ivy, self-hosted via `@fontsource-variable/lexend` — no runtime
 font fetch, since this box may be offline-ish and every other project here already avoids it.
-Vital numbers use `font-variant-numeric: tabular-nums` so tiles don't jitter as values change.
+The launcher's headline and the shelf's section titles use Bricolage Grotesque, self-hosted the same
+way (decision #108); everything you tap stays Lexend. Vital numbers use
+`font-variant-numeric: tabular-nums` so values don't jitter as they change.
 
 ## Launcher
 
-Phone (single column, 16px gutters):
+The shelf with a harbour (decision #107; mockup `mockups/explore/harbour-shelf.html`). The page is a
+Home Screen of app icons under a hero that draws Meridian's own mark, the harbour seen from above,
+from live state. A docked ship is a healthy service, so the shelf can stay quiet and mark only
+problems.
+
+Phone (16px gutters):
 
 ```
 ┌─────────────────────────────────┐
-│ Meridian            6/7 up      │  ← wordmark + one-line summary
-│                                 │
+│ [≡] Meridian          [⚙ Control]│  ← the mark in the corner, Control as a pill
+│ ╭─────────────────────────────╮ │
+│ │▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔│ │  ← the quay
+│ │ ▮ ▮ ▮ ▮ ┆ ▮ │ ▮ ▮ ▮ ▮ ┆ ▮ ▮  │ │  ← one berth per service, grouped by section
+│ │ ▼ ▼ ▼ ▼ ✕ ▼ │ ▼ ▼ ▼ ▼   ▼ ▼  │ │
+│ │ All 12 up.                  │ │  ← the headline: the state, in words
+│ │ 12 of 12 up · checked 8s ago│ │
+│ ╰─────────────────────────────╯ │
 │ ┌─────────────────────────────┐ │
-│ │ ⌕ Search anything…          │ │  ← one input
+│ │ [~] bwmon is down  restart →│ │  ← only when something is down: one link
 │ └─────────────────────────────┘ │
-│ ┌───────────────┬─────────────┐ │
-│ │ ⌕ Search      │ ✦ Ask Polaris│ │  ← two real buttons, not a keybind
-│ └───────────────┴─────────────┘ │
-│                                 │
-│ EVERYDAY                        │
-│ ┌─────────────────────────────┐ │
-│ │ Polaris              ●      │ │
-│ │ your most-used thing        │ │
-│ │ r935                        │ │
-│ └─────────────────────────────┘ │
-│ ┌─────────────────────────────┐ │
-│ │ Ivy                  ●      │ │
-│ │ 4 need you                  │ │
-│ └─────────────────────────────┘ │
-│ ┌─────────────────────────────┐ │
-│ │ bwmon                ◐      │ │
-│ │ 0.5 GB today · 2m ago       │ │
-│ └─────────────────────────────┘ │
-│                                 │
-│ BACKBONE                        │
-│ ┌─────────────────────────────┐ │
-│ │ AdGuard Home         ●      │ │
-│ │ 12% blocked                 │ │
-│ └─────────────────────────────┘ │
-│ …                               │
-│                                 │
-│ ┌─────────────────────────────┐ │
-│ │ Control panel             → │ │  ← the second view lives here
-│ └─────────────────────────────┘ │
+│ First section                 6 │
+│  [✦]   [❦]   [▥]✕  [▤]          │  ← 64px icons, name, one line under
+│ Polaris  Ivy  Harbor Coffer     │
+│ r935    4 need restart →        │
+│ ╭ second section ─────────────╮ │  ← later sections sit on a tray
+│ │ [⛨]  [U]  [▣]  [⁘]          │ │
+│ ╰─────────────────────────────╯ │
+│ ╭─────────────────────────────╮ │
+│ │ ⌕ Search anything           │ │  ← the dock, pinned where the thumb is
+│ │ [  Search  ] [ Ask Polaris ]│ │
+│ ╰─────────────────────────────╯ │
 └─────────────────────────────────┘
 ```
 
-≥768px: two columns inside each section, search block capped at 560px. ≥1200px: three columns.
-Sections are `everyday` then `backbone`; an empty section renders nothing at all rather than a
-heading over blank space.
+≥768px: the page is capped at 1040px, the shelf has eight icons to a row, the headline grows to
+72px, and the dock unpins and sits under the alert as one row (input, then each button). An empty
+section renders nothing at all rather than a heading over blank space.
 
-**Tile anatomy** — the whole tile is the link (no nested targets), name on the left, status dot on
-the right, vital number or subtitle underneath in `--color-text-dim`. One tile is one target, so the
-`restart →` case below replaces the link rather than adding a second one (decision #73). Minimum height 76px, which
-comfortably clears the 44px touch target even with the padding.
+**The harbour** is one drawing at three sizes: the phone hero, the desktop hero, and the miniature
+in the condensed bar. Every service gets a berth, in config order, grouped by section with a wider
+jetty between groups. A ship's length varies with its name so the row reads as a harbour, not a bar
+chart. The drawing is decoration over the shelf, never a target: the whole SVG is one image whose
+label is the headline's count ("12 of 12 services in their berths"), and the shelf below says
+everything it shows.
 
-**Down tiles offer a way in, not a way to act.** A tile whose service is down grows a single
-`restart →` affordance that navigates to `/control#<id>` and highlights that row — it does not
-perform anything itself. The reasoning: the launcher is tapped twenty times a day and the control
-page twice a month, so the launcher must not hold a button that changes state. But a dead tile with
-no path forward would send you hunting, and "restart →" is the exact thought already in your head.
-
-**Status dots are doubled up deliberately**, because colour alone is not a signal:
-
-| State | Mark | Meaning |
+| State | In the harbour | On the shelf |
 |---|---|---|
-| `ok` | `●` bright green | answered its health probe |
-| `degraded` | `◐` amber | healthy, but something it reports isn't right (vital failed) |
-| `down` | `✕` rose | probe failed or timed out |
-| `unknown` | `○` grey | no probe configured, or the host status file has never been written |
-| `disabled` | `—` faint | configured off |
+| `ok` | a ship docked in its berth, in its icon's colour | no mark at all |
+| `degraded` | a ship drawn in amber outline, half filled | `◐` badge on the icon |
+| `down` | an empty berth: a dashed rose outline, a `✕`, and a slow ripple at its mouth | `✕` badge, the icon greyed |
+| `unknown` | a grey dashed outline | `○` badge |
+| `disabled` | a faint dotted outline | `—` badge, the icon faded, "off" underneath |
 
-Each also carries a visually hidden label ("Ivy, healthy") for screen readers. The tile's accessible
-name is its **content**, not an `aria-label`: the status word and each vital's label are present as
-visually hidden text, so what a screen reader hears is what the tile shows, plus the words the shapes
-stand for. There is no second sentence to keep in sync.
+Colour is never the only signal: every state differs in shape in both places. On desktop only a
+berth with something wrong is named under its slip (degraded in amber, down in rose); the rest are
+unnamed until pointed at. Pointing at an app on the shelf lights its ship, and pointing at a ship
+lights its app.
 
-**Stale values are shown, not hidden.** A vital keeps its last good reading with its age
-(`0.5 GB today · 2m ago`, dimmed) rather than becoming `—`. If the age exceeds 5 minutes the value
-drops to `--color-text-faint` and the dot goes `◐`.
+**Ship colour comes from the icon.** For an image icon it is the image's own average colour,
+measured once in the browser and pinned to the harbour's lightness so no ship is louder than
+another. A Lucide glyph or a letter tile has no colour of its own, so it sits on a tile whose hue is
+derived from the service id, from a fixed set that avoids the rose of `down`. No colour is
+configured and none is hard-coded (decision #38).
+
+**The headline** is the state, as big as the screen allows: "All 12 up." when everything answers;
+"Up, mostly." when something is degraded; "<name> needs you." when something is down, with the
+name in rose. Under it, one dim line: `12 of 12 up · checked 8s ago`.
+
+**After the first scroll the harbour folds into a bar**: a 56px strip pinned to the top with the
+mark, the miniature harbour and the state in two or three words ("All 12 up", "✕ bwmon down"). It
+appears once the hero has scrolled out from under it and is hidden from screen readers, since the
+hero and the shelf already say everything it does. Desktop has no bar.
+
+**App icon anatomy.** The icon comes from config (decision #43): a local image is shown as is,
+clipped to `--radius-icon`, because the app owns its art and Meridian owns the shape. A Lucide glyph
+is drawn in light ink on its derived hue. With neither, or when a glyph name does not exist, the
+first letter of the name stands in. Under the icon: the name, then one line, in this order of
+precedence:
+
+1. a down service that can be restarted: `restart →`, and the whole cell links to its control row;
+2. a down service that cannot: its reason;
+3. a disabled service: `off`;
+4. a service with a vital: the first vital's value and label (`4 need you`), with its age once it
+   has one (`0.5 GB today · 2m ago`); further vitals are read to a screen reader but not drawn;
+5. otherwise its description.
+
+The whole cell is the link (no nested targets), so the `restart →` case replaces the link rather
+than adding a second one (decision #73). A service with no URL is not a link at all. The cell is at
+least 44px in both directions.
+
+**Down services offer a way in, not a way to act.** The cell and the alert card above the shelf
+link to `/control#<id>` and highlight that row; neither performs anything. The launcher is tapped
+twenty times a day and the control page twice a month, so the launcher must not hold a button that
+changes state. But a dead icon with no path forward would send you hunting, and "restart →" is the
+exact thought already in your head.
+
+**Accessible names are content.** Each cell's name is its visible text plus the words the shapes
+stand for, present as visually hidden text ("Ivy, healthy, 4 needs you"). A healthy service still
+says "healthy" to a screen reader even though nothing is drawn. There is no `aria-label` to keep in
+sync (decision #78).
+
+**Stale values are shown, not hidden.** A vital keeps its last good reading with its age, dimmed,
+rather than becoming `—`. Past 5 minutes, or when the vital failed, the value drops to
+`--color-text-faint`.
+
+**Motion.** Ships sail into their berths one after another on load, the down berth's ripple
+repeats, and the bar slides in. `prefers-reduced-motion: reduce` removes all three: ships are simply
+docked, the ripple is not drawn, and the bar appears without sliding.
 
 ## Search
 
 One input, two buttons, always visible side by side. Enter submits **Search**; there is no modifier
 or chord that changes which backend you get, because the primary device has no keyboard.
+
+On a phone the three sit in a dock pinned to the bottom of the screen, where the thumb already is,
+over a short fade so the shelf scrolls under it. From 768px the dock unpins and sits under the
+headline as one row.
 
 - **Search** → `http://100.81.103.51:8888/search?q=<q>` (SearXNG, JSON output already enabled)
 - **Ask Polaris** → `https://lepotato.taild95077.ts.net:8899/search?q=<q>` (verified: `/search`
@@ -232,8 +280,9 @@ allowlist refuses — the UI never invents capability the executor will reject.
   `--color-text-dim` is only ever used on `--color-surface` or darker.
 - Visible focus ring on everything interactive: `outline: 2px solid var(--color-accent); offset: 2px`.
 - All touch targets ≥44px, including the small action buttons and the search buttons.
-- `prefers-reduced-motion: reduce` removes the only two animations (status dot pulse while a request
-  is pending, and the armed-stop shake — the latter becomes a static border).
+- `prefers-reduced-motion: reduce` removes every animation: the status dot pulse while a request is
+  pending, the armed-stop shake (which becomes a static border), and the launcher's ships sailing in,
+  the down berth's ripple and the condensed bar's slide.
 - No spinners without text. A pending action says what it's doing and how long it has been doing it.
 - The page must be readable at 200% zoom on a 390px viewport, which is the practical test for
   whether the single-column layout actually works.
