@@ -80,6 +80,16 @@ describe('Harbour', () => {
 		expect(shown.sort()).toEqual(['alpha', 'beta', 'delta']);
 	});
 
+	test('draws two sections that share a title, because only section ids must be unique', () => {
+		const twins = [section('Same', [['alpha', 'ok']]), section('Same', [['beta', 'ok']])].map(
+			(s, i) => ({ ...s, id: `twin-${i}` })
+		);
+
+		const { container } = render(Harbour, { sections: twins, size: 'phone', colours, label: '' });
+
+		expect(container.querySelectorAll('.group')).toHaveLength(2);
+	});
+
 	test('names each section in the water on a phone, and nothing in the folded bar', () => {
 		const phone = render(Harbour, { sections, size: 'phone', colours, label: '' });
 		expect(phone.container.textContent).toContain('First');

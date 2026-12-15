@@ -144,7 +144,7 @@
 	{/each}
 
 	{#if size === 'phone'}
-		{#each layout.groups as group (group.title)}
+		{#each layout.groups as group, k (k)}
 			<text class="group" x={group.x} y={layout.pierEnd + 14}>{group.title}</text>
 		{/each}
 	{/if}
