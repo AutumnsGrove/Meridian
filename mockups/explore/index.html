@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian · Design directions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
+<style>
+body { margin: 0; background: oklch(12% 0.01 65); color: oklch(80% 0.01 70); font: 15px/1.55 'Lexend', system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 48px 20px 80px; }
+h1 { margin: 0; font: 500 44px/1.05 'Newsreader', serif; letter-spacing: -0.02em; color: oklch(95% 0.01 75); }
+.lede { max-width: 66ch; margin: 14px 0 40px; color: oklch(72% 0.012 70); }
+.dirs { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.dir { display: flex; flex-direction: column; gap: 14px; }
+.peek { position: relative; height: 560px; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 1px oklch(28% 0.014 65); background: oklch(10% 0.01 65); }
+.peek iframe { position: absolute; top: -22px; left: 50%; width: 422px; height: 940px; border: 0; translate: -50% 0; scale: .86; transform-origin: 50% 0; pointer-events: none; }
+.dir h2 { margin: 0; font: 500 26px/1.1 'Newsreader', serif; color: oklch(95% 0.01 75); }
+.dir h2 a { color: inherit; text-decoration: none; }
+.dir h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.dir p { margin: 0; color: oklch(72% 0.012 70); }
+.dir dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13.5px; }
+.dir dt { color: oklch(58% 0.012 70); }
+.dir dd { margin: 0; }
+.open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: oklch(82% 0.10 205); text-decoration: none; font-weight: 500; }
+h3 { margin: 64px 0 16px; font: 500 30px 'Newsreader', serif; color: oklch(95% 0.01 75); }
+ol { max-width: 78ch; padding-left: 22px; display: grid; gap: 12px; }
+ol b { color: oklch(93% 0.01 75); font-weight: 500; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Three faces for Meridian</h1>
+  <p class="lede">Explorations, not decisions. Each file shows the same estate in three frames: everything up
+  on a phone, bwmon down with Harbor degraded on a phone, and a desktop at 1440. All three use each app's own
+  icon (#53), with a letter fallback for Unbound, and put Meridian's harbour mark (#51) in the top corner.
+  The rules that stay fixed are the same in all three: status as shape plus colour, a down service as one
+  link to its control row, two visible search buttons, no state-changing buttons, and 44px targets. The
+  icons here are stand-ins drawn to the house rule, not the real art.</p>
+
+  <div class="dirs">
+    <article class="dir">
+      <div class="peek"><iframe src="harbour.html#peek"loading="lazy" tabindex="-1" title="Direction A preview"></iframe></div>
+      <h2><a href="harbour.html">A. The harbour</a></h2>
+      <p>The page opens on Meridian's own mark, drawn large: the estate as berths seen from above. A ship
+      in its slip means up. An empty slip with a cross means down. Below it are the berths themselves.</p>
+      <dl><dt>Feels like</dt><dd>a chart table at night</dd><dt>Bold move</dt><dd>a picture of the estate, before any words</dd><dt>Cost</dt><dd>one bespoke SVG component; a deep navy palette replaces the warm neutrals</dd></dl>
+      <a class="open" href="harbour.html">Open A →</a>
+    </article>
+    <article class="dir">
+      <div class="peek"><iframe src="shelf.html#peek"loading="lazy" tabindex="-1" title="Direction B preview"></iframe></div>
+      <h2><a href="shelf.html">B. The shelf</a></h2>
+      <p>Your Home Screen, with icons doing the work. A healthy app shows no mark, so only problems carry
+      one. The headline is the state in words. Search sits in a dock where your thumb rests.</p>
+      <dl><dt>Feels like</dt><dd>a phone you already know</dd><dt>Bold move</dt><dd>healthy is silent, and search at the bottom</dd><dt>Cost</dt><dd>least new code; depends most on the icons existing</dd></dl>
+      <a class="open" href="shelf.html">Open B →</a>
+    </article>
+    <article class="dir">
+      <div class="peek"><iframe src="almanac.html#peek"loading="lazy" tabindex="-1" title="Direction C preview"></iframe></div>
+      <h2><a href="almanac.html">C. The almanac</a></h2>
+      <p>A front page. The headline is one sentence about the estate. Under it, a deck picks out the numbers
+      worth reading. Every service sits in a ledger with dotted leaders running from name to number.</p>
+      <dl><dt>Feels like</dt><dd>a quiet morning paper</dd><dt>Bold move</dt><dd>the page speaks in sentences</dd><dt>Cost</dt><dd>today's palette kept; needs a way to say which vitals make the deck</dd></dl>
+      <a class="open" href="almanac.html">Open C →</a>
+    </article>
+  </div>
+
+  <h3>To workshop</h3>
+  <ol>
+    <li><b>Which headline?</b> A picture (A), a big state line (B) or a sentence (C). These can mix: A's
+    harbour could sit above C's ledger, or B's state line could sit over A's berths.</li>
+    <li><b>Is a quiet healthy state honest enough?</b> B shows no mark for a healthy app and relies on the
+    headline plus screen-reader text. DESIGN.md asks for a mark on every state today, so adopting B means a
+    new decision.</li>
+    <li><b>Where does search live on a phone?</b> In the bottom dock (B) or under the headline (A, C).</li>
+    <li><b>Palette.</b> Warm neutral (C), near-black so the icons carry the colour (B), or chart navy (A).
+    Warm neutral keeps the family resemblance to Polaris that DESIGN.md asks for.</li>
+    <li><b>Does an icon replace the name?</b> This is #53's open question. Here, only B's desktop comes close.
+    Every direction keeps the name, because an icon alone breaks on the fallback letter tile.</li>
+    <li><b>The deck sentence in C</b> needs config to say which vitals are worth a sentence and how to
+    phrase them, for example a <code>phrase:</code> on the vital. The code would still know nothing about
+    any service.</li>
+  </ol>
+</main>
+</body>
+</html>

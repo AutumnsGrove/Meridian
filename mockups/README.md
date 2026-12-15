@@ -33,5 +33,8 @@ open without a toolchain is a mockup that gets looked at.
 These are generated from one set of components so the tokens and states cannot drift between files;
 each output is still plain, self-contained HTML you can open without a toolchain.
 
+Design explorations that are not yet adopted live in [explore/](explore/README.md); the files above stay
+the spec until one of them is written into `docs/DESIGN.md`.
+
 Name files for the screen and state, not the iteration: `control-armed-stop.html`, not
 `control-v3-final-2.html`.
