@@ -6,6 +6,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/autumnsgrove/meridian/internal/config"
 	"github.com/autumnsgrove/meridian/internal/format"
@@ -198,7 +199,7 @@ func numberAt(document any, path string) (float64, error) {
 // with the config's decimals. Objects, arrays and null are types a vital does not format.
 func formatValue(value any, decimals int) (string, error) {
 	if text, isString := value.(string); isString {
-		return text, nil
+		return clipText(text), nil
 	}
 	if flag, isBoolean := value.(bool); isBoolean {
 		if flag {
@@ -211,4 +212,21 @@ func formatValue(value any, decimals int) (string, error) {
 		return "", ErrUnexpectedType
 	}
 	return format.Number(number, decimals), nil
+}
+
+// maxVitalText is the longest string a vital shows. A tile has room for a word or a version, not a
+// document, and a service can put anything in a field: 2.9 KB of invalid UTF-8 decodes to 8.7 KB of
+// replacement characters (FuzzVitals).
+const maxVitalText = 256
+
+// clipText cuts text to maxVitalText bytes, ellipsis included, without splitting a rune.
+func clipText(text string) string {
+	if len(text) <= maxVitalText {
+		return text
+	}
+	cut := maxVitalText - len("…")
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+	return text[:cut] + "…"
 }
