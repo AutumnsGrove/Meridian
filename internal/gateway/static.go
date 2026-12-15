@@ -28,6 +28,11 @@ func static(deps Deps) http.Handler {
 			return
 		}
 		w.Header().Set("Cache-Control", cacheControlFor(name))
+		if path.Ext(name) == ".webmanifest" {
+			// Go's mime table has no .webmanifest and the image has no /etc/mime.types, so it would be
+			// sniffed as text/plain, and a browser ignores a manifest that is not served as one.
+			w.Header().Set("Content-Type", "application/manifest+json")
+		}
 		// name came out of appFile, which cleaned it and found it with fs.Stat inside the app root.
 		http.ServeFileFS(w, r, root, name) //nolint:gosec // the name is a cleaned path that exists in root
 

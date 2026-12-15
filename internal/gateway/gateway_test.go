@@ -96,6 +96,7 @@ func newTestGateway(t *testing.T) *testGateway {
 	site := fstest.MapFS{
 		"index.html":            {Data: []byte("<!doctype html><title>launcher</title>")},
 		"_app/immutable/app.js": {Data: []byte("console.log('app')")},
+		"manifest.webmanifest":  {Data: []byte(`{"name":"Meridian"}`)},
 	}
 	hub := &testGateway{
 		logs: logs,
@@ -250,6 +251,20 @@ func TestHandler_ServesImmutableAssetsWithALongCache(t *testing.T) {
 	}
 	if got := response.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
 		t.Fatalf("Cache-Control = %q, want the immutable value", got)
+	}
+}
+
+func TestHandler_ServesTheManifestAsAManifest(t *testing.T) {
+	// Go's mime table has no .webmanifest and the distroless image has no /etc/mime.types, so without
+	// a registration the manifest is sniffed as text/plain and a phone installs no icon.
+	gw := newTestGateway(t)
+	response := gw.hostRequest(t, "hub.example.org", "/manifest.webmanifest")
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", response.Code)
+	}
+	if got := response.Header().Get("Content-Type"); !strings.HasPrefix(got, "application/manifest+json") {
+		t.Fatalf("Content-Type = %q, want application/manifest+json", got)
 	}
 }
 

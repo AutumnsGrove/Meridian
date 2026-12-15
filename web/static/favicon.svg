@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
+  <title>Meridian</title>
+  <!--
+    The harbor from straight above, at evening: four piers off a curving shore, finger docks on both
+    sides, open slips and a few boats already in. Flat fills only. Everything that stands up is drawn
+    twice, once as its shadow offset down and to the right in a darker water tone, which is the whole
+    of the depth; the glow is stacked translucent discs, not a gradient.
+
+    meridian-maskable.svg is this file with only the transform on #frame changed, framed so all four piers
+    and every boat sit inside the central 80% circle. The web test holds the two equal.
+  -->
+  <defs>
+    <g id="pier">
+      <rect x="-4" y="0" width="8" height="236"/>
+      <rect x="-22" y="0" width="44" height="7"/>
+      <rect x="-34" y="34" width="68" height="5"/>
+      <rect x="-34" y="74" width="68" height="5"/>
+      <rect x="-34" y="114" width="68" height="5"/>
+      <rect x="-34" y="154" width="68" height="5"/>
+      <rect x="-34" y="194" width="68" height="5"/>
+    </g>
+    <path id="boat" d="M5-8h20l10 8-10 8H5Z"/>
+    <path id="cabin" d="M10-5h10v10H10Z"/>
+    <path id="tree" d="M0-17a17 17 0 1 0 .1 0Z"/>
+  </defs>
+
+  <!-- water, with the long shadows of trees off the shore -->
+  <rect width="512" height="512" fill="#16231f"/>
+  <g id="frame" transform="translate(-14 -40) scale(1.06) rotate(-12 256 256)">
+    <g fill="#101a17">
+      <path d="M430 420c20-40 50-50 70-90s40-40 60-20v160h-130Z"/>
+    </g>
+
+    <!-- the glow from the lamps along the shore -->
+    <g fill="#e6b85c">
+      <circle cx="262" cy="330" r="150" opacity=".05"/>
+      <circle cx="262" cy="345" r="100" opacity=".06"/>
+      <circle cx="262" cy="355" r="56" opacity=".08"/>
+    </g>
+
+    <!-- shadows: piers, boats -->
+    <g fill="#0c1512" transform="translate(6 8)">
+      <use xlink:href="#pier" x="112" y="168"/>
+      <use xlink:href="#pier" x="212" y="140"/>
+      <use xlink:href="#pier" x="312" y="168"/>
+      <use xlink:href="#pier" x="412" y="190"/>
+    </g>
+
+    <!-- piers -->
+    <g fill="#ddd4c4">
+      <use xlink:href="#pier" x="112" y="168"/>
+      <use xlink:href="#pier" x="212" y="140"/>
+      <use xlink:href="#pier" x="312" y="168"/>
+      <use xlink:href="#pier" x="412" y="190"/>
+    </g>
+
+    <!-- boats, in some slips and not others; shadow first, then hull, then cabin -->
+    <g transform="translate(5 6)" fill="#0c1512" color="#0c1512"><use xlink:href="#boatset"/></g>
+    <g fill="#f3efe7" color="#7cc3d4"><g id="boatset">
+      <g transform="translate(112 222) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(112 262) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(112 262) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(112 302) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(112 342) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(112 382) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(112 382) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 157) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 194) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 194) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 234) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 274) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 274) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 314) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(212 354) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(312 222) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(312 262) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(312 302) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(312 302) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(312 342) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(312 382) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(312 382) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(412 207) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(412 244) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(412 284) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(412 284) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(412 324) scale(1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+      <g transform="translate(412 364) scale(-1 1)"><use xlink:href="#boat"/><use xlink:href="#cabin" fill="currentColor"/></g>
+    </g></g>
+
+    <!-- a wooded spit of land on the left -->
+    <path d="M-80 470V270c60-6 96-50 92-130 34 26 52 96 40 176s-12 104-4 154Z" fill="#0c1512" transform="translate(6 8)"/>
+    <path d="M-80 470V270c60-6 96-50 92-130 34 26 52 96 40 176s-12 104-4 154Z" fill="#2b241c"/>
+    <g fill="#0c1512" transform="translate(6 8)"><use xlink:href="#tree" x="6" y="168"/><use xlink:href="#tree" x="24" y="200"/><use xlink:href="#tree" x="4" y="236"/><use xlink:href="#tree" x="34" y="268"/><use xlink:href="#tree" x="10" y="300"/></g>
+    <g fill="#3d4a33"><use xlink:href="#tree" x="6" y="168"/><use xlink:href="#tree" x="24" y="200"/><use xlink:href="#tree" x="4" y="236"/><use xlink:href="#tree" x="34" y="268"/><use xlink:href="#tree" x="10" y="300"/></g>
+
+    <!-- the shore: a curving bank with a path along it, and trees -->
+    <path d="M-240 720V404h160c80-10 140 20 220 22s170-18 250-10 140 30 200 20h240V720Z" fill="#0c1512" transform="translate(6 8)"/>
+    <path d="M-240 720V404h160c80-10 140 20 220 22s170-18 250-10 140 30 200 20h240V720Z" fill="#2b241c"/>
+    <path d="M-80 420c80-10 140 20 220 22s170-18 250-10 140 30 200 20" fill="none" stroke="#a8977e" stroke-width="5"/>
+    <g fill="#e6b85c">
+      <circle cx="112" cy="424" r="4"/><circle cx="212" cy="430" r="4"/>
+      <circle cx="312" cy="420" r="4"/><circle cx="412" cy="420" r="4"/>
+    </g>
+    <g>
+      <g fill="#0c1512" transform="translate(6 8)">
+        <use xlink:href="#tree" x="20" y="470"/><use xlink:href="#tree" x="46" y="456"/><use xlink:href="#tree" x="470" y="470"/>
+        <use xlink:href="#tree" x="500" y="452"/><use xlink:href="#tree" x="-4" y="452"/>
+      </g>
+      <g fill="#3d4a33">
+        <use xlink:href="#tree" x="20" y="470"/><use xlink:href="#tree" x="46" y="456"/><use xlink:href="#tree" x="470" y="470"/>
+        <use xlink:href="#tree" x="500" y="452"/><use xlink:href="#tree" x="-4" y="452"/>
+      </g>
+    </g>
+  </g>
+</svg>
