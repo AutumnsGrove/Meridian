@@ -16,7 +16,7 @@ body { margin: 0; background: oklch(10% 0.006 65); color: oklch(78% 0.01 70); fo
 .fig { margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .fig.desk { width: 100%; max-width: 1440px; }
 .cap { font-size: 12px; color: oklch(62% 0.01 70); }
-.frame { overflow: hidden; box-shadow: 0 0 0 1px oklch(28% 0.012 65), 0 24px 60px oklch(4% 0.01 65 / .6); }
+.frame { position: relative; overflow: hidden; box-shadow: 0 0 0 1px oklch(28% 0.012 65), 0 24px 60px oklch(4% 0.01 65 / .6); }
 .frame.phone { width: 390px; height: 844px; border-radius: 34px; overflow-y: auto; scrollbar-width: none; }
 .frame.phone::-webkit-scrollbar { display: none; }
 .desk-wrap { width: 100%; overflow: hidden; }
@@ -98,6 +98,19 @@ html.peek .intro, html.peek .cap { display: none; } html.peek body { background:
 /* pointing at an app lights its ship, and the other way round */
 .app.lit .app-ico { transform: translateY(-3px); }
 .app.lit .nm { color: var(--accent); }
+.slip-name { transition: opacity .15s; }
+.slip-name.degraded { fill: var(--degraded); }
+.slip-name.quiet { opacity: 0; }
+.slip-name.quiet.lit { opacity: 1; fill: var(--text); }
+
+/* after the first scroll the harbour folds into a bar: the same ships at a fifth of the height */
+.mini { order: -1; position: sticky; top: 0; z-index: 10; height: 0; margin: -14px -16px -26px; }
+.mini-bar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; background: color-mix(in srgb, var(--water) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--water-line), 0 10px 30px oklch(0% 0 0 / .35); transform: translateY(-100%); opacity: 0; transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.screen.condensed .mini-bar { transform: none; opacity: 1; }
+.mini-bar .app-ico { width: 28px; height: 28px; border-radius: 8px; }
+.mini-bar .h-mini { flex: none; width: 136px; height: 30px; }
+.mini-state { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 650 15px var(--display); letter-spacing: -0.01em; white-space: nowrap; }
+.mini-state.bad { color: var(--down); }
 
 .alert { order: 2; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 76px; padding: 12px 16px 12px 12px; border-radius: 20px; background: color-mix(in srgb, var(--down) 13%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--down) 55%, transparent); }
 .alert .app-ico { width: 48px; height: 48px; border-radius: 13px; filter: grayscale(1) brightness(.75); }
@@ -152,6 +165,7 @@ a.app:active .app-ico { transform: scale(.94); }
   .state h1 { font-size: 76px; }
   .hero .state { padding: 4px 30px 28px; }
   .hero .state h1 { font-size: 72px; }
+  .mini { display: none; }
   .alert { max-width: 640px; }
   .dock { order: 3; position: static; margin: 0; padding: 0; background: none; }
   .search { grid-template-columns: minmax(0, 1fr) 160px 180px; max-width: 760px; }
@@ -162,7 +176,7 @@ a.app:active .app-ico { transform: scale(.94); }
   .shelf.back .app .app-ico { width: 60px; height: 60px; border-radius: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app .app-ico, .ship { transition: none; }
+  .app .app-ico, .ship, .mini-bar, .slip-name { transition: none; }
   .ship { animation: none; }
   .ripple { display: none; }
 }
@@ -276,49 +290,68 @@ document.fonts && document.fonts.ready.then(fit);
 document.addEventListener('click', e => { if (e.target.closest('.screen a')) e.preventDefault(); });
 
 /* ── direction B+A ──────────────────────────────────────────────────── */
-function harbour(b, t, wide) {
-  const W = wide ? 976 : 358, H = wide ? 206 : 132;
-  const padX = wide ? 28 : 14, gap = wide ? 40 : 16, quayH = wide ? 28 : 22, pierEnd = wide ? 168 : 112;
-  const slipW = (W - padX * 2 - gap) / b.length;
+// What the current frame is showing: how berths are named on desktop, and a frozen pointer for the mockup.
+let VIEW = {};
+
+// One drawing at three sizes: the phone hero, the desktop hero, and the miniature in the condensed bar.
+const SIZES = {
+  phone: { W: 358, H: 132, padX: 14, gap: 16, quayH: 22, pierEnd: 112, top: 30, L: 54, N: 16, hw: 8, pier: 2.2 },
+  wide:  { W: 976, H: 206, padX: 28, gap: 40, quayH: 28, pierEnd: 168, top: 40, L: 86, N: 24, hw: 17, pier: 2.2 },
+  mini:  { W: 136, H: 30, padX: 1, gap: 7, quayH: 3, pierEnd: 30, top: 5, L: 14, N: 6, hw: 3.4, pier: 0.8 },
+};
+function harbour(b, t, size) {
+  const P = SIZES[size], wide = size === 'wide', mini = size === 'mini';
+  const names = VIEW.names || 'all';
+  const slipW = (P.W - P.padX * 2 - P.gap) / b.length;
   let out = '';
-  for (let k = 0; k < 5; k++) {
-    const y = (wide ? 96 : 66) + k * (wide ? 22 : 16), a = 5 + k * 2;
-    let d = `M0 ${y}`;
-    for (let x = 0; x <= W; x += W / 5) d += ` Q${x + W / 10} ${y + (k % 2 ? a : -a)} ${x + W / 5} ${y}`;
-    out += `<path d="${d}" fill="none" stroke="var(--water-line)" stroke-width="1" opacity="${0.7 - k * 0.1}"/>`;
+  if (!mini) {
+    for (let k = 0; k < 5; k++) {
+      const y = (wide ? 96 : 66) + k * (wide ? 22 : 16), a = 5 + k * 2;
+      let d = `M0 ${y}`;
+      for (let x = 0; x <= P.W; x += P.W / 5) d += ` Q${x + P.W / 10} ${y + (k % 2 ? a : -a)} ${x + P.W / 5} ${y}`;
+      out += `<path d="${d}" fill="none" stroke="var(--water-line)" stroke-width="1" opacity="${0.7 - k * 0.1}"/>`;
+    }
   }
-  out += `<rect width="${W}" height="${quayH}" fill="var(--quay)"/><text x="${padX}" y="${quayH - (wide ? 10 : 7)}" class="q-label">lepotato</text>`;
-  let x = padX, i = 0;
+  out += `<rect width="${P.W}" height="${P.quayH}" fill="var(--quay)"/>`;
+  if (!mini) out += `<text x="${P.padX}" y="${P.quayH - (wide ? 10 : 7)}" class="q-label">lepotato</text>`;
+  let x = P.padX, i = 0;
   [['everyday', b.filter(s => s.sec === 'everyday')], ['backbone', b.filter(s => s.sec === 'backbone')]].forEach(([label, g]) => {
     const x0 = x;
     g.forEach(s => {
-      const cx = x + slipW / 2, hw = Math.min(slipW * 0.3, wide ? 17 : 8);
+      const cx = x + slipW / 2, hw = Math.min(slipW * 0.3, P.hw);
       const len = 0.72 + ((s.name.charCodeAt(0) * 7 + s.name.length * 13) % 28) / 100;
-      const top = quayH + (wide ? 12 : 8), L = (wide ? 86 : 54) * len, N = wide ? 24 : 16, r = hw * 0.55;
+      const top = P.top, L = P.L * len, N = P.N, r = hw * 0.55;
       const hull = `M${cx - hw} ${top + r} Q${cx - hw} ${top} ${cx - hw + r} ${top} H${cx + hw - r} Q${cx + hw} ${top} ${cx + hw} ${top + r} V${top + L * 0.62} C${cx + hw} ${top + L * 0.9} ${cx + hw * 0.45} ${top + L + N * 0.55} ${cx} ${top + L + N} C${cx - hw * 0.45} ${top + L + N * 0.55} ${cx - hw} ${top + L * 0.9} ${cx - hw} ${top + L * 0.62} Z`;
       const a = APPS[s.id], fill = a.hue ? `oklch(60% 0.11 ${a.hue})` : a.bg ? 'oklch(60% 0.08 215)' : 'oklch(62% 0.015 240)';
-      const deck = `<rect x="${cx - hw * 0.5}" y="${top + L * 0.14}" width="${hw}" height="${L * 0.3}" rx="${hw * 0.3}" fill="oklch(100% 0 0 / .24)"/><path d="M${cx} ${top + L * 0.55}V${top + L + N * 0.55}" stroke="oklch(0% 0 0 / .18)"/>`;
+      const deck = mini ? '' : `<rect x="${cx - hw * 0.5}" y="${top + L * 0.14}" width="${hw}" height="${L * 0.3}" rx="${hw * 0.3}" fill="oklch(100% 0 0 / .24)"/><path d="M${cx} ${top + L * 0.55}V${top + L + N * 0.55}" stroke="oklch(0% 0 0 / .18)"/>`;
+      const lit = VIEW.lit === s.id && !mini ? ' lit' : '';
       let ship = '';
       if (s.status === 'ok') ship = `<path d="${hull}" fill="${fill}"/>${deck}`;
-      if (s.status === 'degraded') ship = `<clipPath id="c-${s.id}-${wide}"><rect x="${cx - hw}" y="${top}" width="${hw}" height="${L + N}"/></clipPath><path d="${hull}" fill="none" stroke="var(--degraded)" stroke-width="1.8"/><path d="${hull}" fill="var(--degraded)" clip-path="url(#c-${s.id}-${wide})"/>`;
-      if (s.status === 'disabled') ship = `<path d="${hull}" fill="none" stroke="var(--disabled)" stroke-width="1.2" stroke-dasharray="2 4"/>`;
+      if (s.status === 'degraded') ship = `<clipPath id="c-${s.id}-${size}"><rect x="${cx - hw}" y="${top}" width="${hw}" height="${L + N}"/></clipPath><path d="${hull}" fill="none" stroke="var(--degraded)" stroke-width="${mini ? 1 : 1.8}"/><path d="${hull}" fill="var(--degraded)" clip-path="url(#c-${s.id}-${size})"/>`;
+      if (s.status === 'disabled') ship = `<path d="${hull}" fill="none" stroke="var(--disabled)" stroke-width="${mini ? 0.8 : 1.2}" stroke-dasharray="${mini ? '1.5 2' : '2 4'}"/>`;
       if (s.status === 'down') {
-        const m = wide ? 7 : 4.5;
-        out += `<path d="${hull}" fill="none" stroke="var(--down)" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M${cx - m} ${top + L * 0.5 - m}l${m * 2} ${m * 2}M${cx + m} ${top + L * 0.5 - m}l${-m * 2} ${m * 2}" stroke="var(--down)" stroke-width="${wide ? 2.8 : 2.2}" stroke-linecap="round"/><circle class="ripple" cx="${cx}" cy="${top + L + N + 4}" r="${wide ? 9 : 6}"/>`;
+        const m = wide ? 7 : mini ? 2.6 : 4.5;
+        out += `<path d="${hull}" fill="none" stroke="var(--down)" stroke-width="${mini ? 0.9 : 1.4}" stroke-dasharray="${mini ? '2 2' : '4 4'}"/><path d="M${cx - m} ${top + L * 0.5 - m}l${m * 2} ${m * 2}M${cx + m} ${top + L * 0.5 - m}l${-m * 2} ${m * 2}" stroke="var(--down)" stroke-width="${wide ? 2.8 : mini ? 1.5 : 2.2}" stroke-linecap="round"/>`;
+        if (!mini) out += `<circle class="ripple" cx="${cx}" cy="${top + L + N + 4}" r="${wide ? 9 : 6}"/>`;
       } else {
-        out += `<g class="ship" data-id="${s.id}" style="--i:${i}">${ship}</g>`;
+        out += `<g class="ship${lit}" ${mini ? '' : `data-id="${s.id}"`} style="--i:${i}">${ship}</g>`;
       }
-      if (wide) out += `<text x="${cx}" y="${pierEnd + 22}" text-anchor="middle" class="slip-name ${s.status === 'down' ? 'down' : ''}">${s.name.split(' ')[0]}</text>`;
+      if (wide) {
+        const problem = s.status === 'down' || s.status === 'degraded';
+        const shown = names === 'all' || (names === 'problems' && problem);
+        out += `<text x="${cx}" y="${P.pierEnd + 22}" text-anchor="middle" data-id="${s.id}" class="slip-name ${s.status}${shown ? '' : ' quiet'}${lit}">${s.name.split(' ')[0]}</text>`;
+      }
       x += slipW; i++;
     });
     for (let k = 0; k <= g.length; k++) {
-      const px = x0 + k * slipW, end = k === 0 || k === g.length;
-      out += `<rect x="${px - (end ? 2.25 : 1.1)}" y="${quayH}" width="${end ? 4.5 : 2.2}" height="${pierEnd - quayH}" rx="1" fill="var(--quay)"/>`;
+      const px = x0 + k * slipW, end = k === 0 || k === g.length, w = end ? P.pier * 2 : P.pier;
+      out += `<rect x="${px - w / 2}" y="${P.quayH}" width="${w}" height="${P.pierEnd - P.quayH}" rx="${mini ? 0.4 : 1}" fill="var(--quay)"/>`;
     }
-    if (!wide) out += `<text x="${x0}" y="${pierEnd + 14}" class="w-label">${label}</text>`;
-    x += gap;
+    if (size === 'phone') out += `<text x="${x0}" y="${P.pierEnd + 14}" class="w-label">${label}</text>`;
+    x += P.gap;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The harbour: ${t.up} of ${t.total} services in their berths">${out}</svg>`;
+  const label = mini ? 'aria-hidden="true"' : `role="img" aria-label="The harbour: ${t.up} of ${t.total} services in their berths"`;
+  return `<svg class="h-${size}" viewBox="0 0 ${P.W} ${P.H}" ${label}>${out}</svg>`;
 }
 document.addEventListener('mouseover', e => {
   const scr = e.target.closest && e.target.closest('.screen');
@@ -327,6 +360,7 @@ document.addEventListener('mouseover', e => {
   scr.querySelectorAll('.lit').forEach(n => n.classList.remove('lit'));
   if (el) scr.querySelectorAll(`[data-id="${el.dataset.id}"]`).forEach(n => n.classList.add('lit'));
 });
+
 const cog = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
 
 function tile(s) {
@@ -336,35 +370,52 @@ function tile(s) {
   if (s.status === 'disabled') under = '<span class="vt">off</span>';
   if (s.status === 'down') under = '<span class="vt fix">restart →</span>';
   const body = `<span class="ico-wrap">${appIcon(s.id)}${badge}</span><span class="nm">${s.name}${sr}</span>${under}`;
-  const cls = `app is-${s.status} ${s.static ? 'static' : ''}`;
+  const cls = `app is-${s.status} ${s.static ? 'static' : ''} ${VIEW.lit === s.id ? 'lit' : ''}`;
   return s.static && s.status !== 'down' ? `<li><div class="${cls}" role="group" data-id="${s.id}">${body}</div></li>` : `<li><a class="${cls}" href="#" data-id="${s.id}">${body}</a></li>`;
 }
-function screen(kind, wide) {
+function screen(kind, wide, view = {}) {
+  VIEW = view;
   const b = board(kind), t = tally(b);
   const d = t.down[0];
   const head = d
     ? `<h1><em>${d.name}</em> needs you.</h1>`
     : t.degraded.length ? `<h1>Up, mostly.</h1>` : `<h1>All ${t.total} up.</h1>`;
   const sub = `<p class="tnum">${t.up} of ${t.total} up · checked 8s ago · lepotato up 16 days</p>`;
+  const short = d ? `<span class="mini-state bad">${mark('down', 13)}${d.name} down</span>` : `<span class="mini-state">All ${t.total} up</span>`;
   const alert = d ? `<a class="alert" href="#">${appIcon(d.id)}<span><b>${d.name} is down ${mark('down', 14)}</b><small>${d.why}. Last reading ${d.vital[0]} ${d.vital[1]}, ${d.age}.</small></span><span class="go">restart ${I.arrow}</span></a>` : '';
   const shelf = (sec, cls) => {
     const items = b.filter(s => s.sec === sec);
     return `<section class="shelf ${cls}"><h2>${sec[0].toUpperCase() + sec.slice(1)}<span class="tnum">${items.length}</span></h2><ul class="apps">${items.map(tile).join('')}</ul></section>`;
   };
-  return `<div class="pg">
+  const html = `<div class="pg">
+    <div class="mini" aria-hidden="true"><div class="mini-bar">${appIcon('meridian')}${harbour(b, t, 'mini')}${short}</div></div>
     <header class="top"><a class="brand" href="#">${appIcon('meridian')}<span>Meridian</span></a><a class="ctl" href="#">${cog} Control</a></header>
-    <div class="hero">${harbour(b, t, wide)}<div class="state">${head}${sub}</div></div>
+    <div class="hero">${harbour(b, t, wide ? 'wide' : 'phone')}<div class="state">${head}${sub}</div></div>
     ${alert}
     ${shelf('everyday', '')}
     ${shelf('backbone', 'back')}
     <div class="dock">${search()}</div>
   </div>`;
+  VIEW = {};
+  return html;
 }
 stage([
-  { kind: 'phone', cap: 'Everything up: every ship in, the shelf unmarked, 390 × 844', html: screen('ok', false) },
+  { kind: 'phone', cap: 'Everything up, 390 × 844: scroll it, and the harbour folds into the bar', html: screen('ok', false) },
   { kind: 'phone', cap: 'bwmon down, Harbor degraded', html: screen('down', false) },
-  { kind: 'desk', cap: 'Desktop, 1440, bwmon down: berths are named, and pointing at an app lights its ship', html: screen('down', true) },
+  { kind: 'phone scrolled', cap: 'bwmon down, after the first scroll', html: screen('down', false) },
+  { kind: 'desk', cap: 'Desktop 1 of 3: a name under every berth', html: screen('down', true, { names: 'all' }) },
+  { kind: 'desk', cap: 'Desktop 2 of 3: names only where something is wrong, the way the shelf marks only problems', html: screen('down', true, { names: 'problems' }) },
+  { kind: 'desk', cap: 'Desktop 3 of 3: no names until you point; shown pointing at Ivy (move the mouse over it to try)', html: screen('down', true, { names: 'none', lit: 'ivy' }) },
 ]);
+
+// the bar appears once the hero has scrolled out from under it
+document.querySelectorAll('.frame.phone').forEach(f => {
+  const scr = f.firstElementChild, hero = scr.querySelector('.hero');
+  const sync = () => scr.classList.toggle('condensed', f.scrollTop > hero.offsetTop + hero.offsetHeight - 60);
+  f.addEventListener('scroll', sync, { passive: true });
+  if (f.closest('.scrolled')) { f.scrollTop = hero.offsetTop + hero.offsetHeight + 10; }
+  sync();
+});
 </script>
 </body>
 </html>
