@@ -20,10 +20,18 @@ test('renders both fixture sections and every service', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Media' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Development' })).toBeVisible();
 	await expect(tiles(page)).toHaveCount(4);
+	// Scoped to the shelf: the harbour draws the same names under its berths on a desktop.
 	for (const name of ['Gitea', 'Jellyfin', 'Backup daemon', 'Metrics']) {
-		await expect(page.getByText(name, { exact: true })).toBeVisible();
+		await expect(tiles(page).getByText(name, { exact: true })).toBeVisible();
 	}
-	await expect(page.getByText('4/4 up')).toBeVisible();
+	await expect(page.locator('.headline')).toHaveText('All 4 up.');
+	await expect(page.getByText(/4 of 4 up/)).toBeVisible();
+});
+
+test('opens on the harbour, one ship docked for every service that is up', async ({ page }) => {
+	const harbour = page.getByRole('img', { name: '4 of 4 services in their berths' });
+	await expect(harbour).toBeVisible();
+	await expect(harbour.locator('[data-shape="docked"]')).toHaveCount(4);
 });
 
 test('gives every tile and control a 44px tap target', async ({ page }) => {
@@ -46,6 +54,23 @@ test('gives every tile and control a 44px tap target', async ({ page }) => {
 	]) {
 		await expectTapTarget(target);
 	}
+});
+
+test('folds the harbour into a bar once it has scrolled away, on a phone', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'phone', 'a desktop has no folded bar');
+	// Four fixture services barely scroll a full-height phone, so the window is made shorter.
+	await page.setViewportSize({ width: 390, height: 480 });
+	const bar = page.locator('.bar');
+	await expect(bar).not.toHaveClass(/folded/);
+
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect(bar).toHaveClass(/folded/);
+	await expect(bar).toContainText('All 4 up');
+
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await expect(bar).not.toHaveClass(/folded/);
 });
 
 test('does not scroll sideways', async ({ page }) => {
@@ -157,6 +182,12 @@ test('a service that goes down offers a way into its control row', async ({ run,
 		await expect(down).toContainText('✕');
 		await expect(down).toContainText('restart →');
 		await expect(down).toHaveAttribute('href', '/control#gitea');
+
+		// The harbour empties the berth and the headline names it, in the same poll.
+		await expect(page.locator('.headline')).toHaveText('Gitea needs you.');
+		const harbour = page.getByRole('img', { name: /services in their berths/ });
+		await expect(harbour.locator('[data-berth="gitea"]')).toHaveAttribute('data-shape', 'empty');
+		await expect(page.locator('a.alert')).toHaveAttribute('href', '/control#gitea');
 
 		await down.click();
 		await expect(page).toHaveURL(/\/control#gitea$/);

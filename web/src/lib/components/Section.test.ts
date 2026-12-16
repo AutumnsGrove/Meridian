@@ -20,6 +20,23 @@ describe('Section', () => {
 		expect(screen.getByText('3 online')).toBeTruthy();
 	});
 
+	test('says how many services it holds beside its title, without changing the title', () => {
+		const { container } = render(Section, { section: status.sections[0], now });
+
+		expect(container.querySelector('.count')?.textContent).toBe(
+			String(status.sections[0]!.services.length)
+		);
+	});
+
+	test('a later section sits on a tray, a step back from the first', () => {
+		const first = render(Section, { section: status.sections[0], now });
+		expect(first.container.querySelector('.shelf.tray')).toBeNull();
+		first.unmount();
+
+		const { container } = render(Section, { section: status.sections[1], now, tray: true });
+		expect(container.querySelector('.shelf.tray')).toBeTruthy();
+	});
+
 	test('renders nothing at all for a section with no services', () => {
 		const { container } = render(Section, {
 			section: { id: 'empty', title: 'Nothing here', services: [] },

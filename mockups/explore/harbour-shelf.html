@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian · Direction B+A, the shelf with a harbour</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300..700&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<style>
+/* ── presentation chrome (not part of the design) ───────────────────── */
+body { margin: 0; background: oklch(10% 0.006 65); color: oklch(78% 0.01 70); font: 14px/1.5 system-ui, sans-serif; }
+.intro { max-width: 820px; margin: 0 auto; padding: 40px 20px 8px; }
+.intro h1 { margin: 0 0 6px; font: 700 34px/1.1 'Bricolage Grotesque', sans-serif; letter-spacing: -0.03em; color: oklch(95% 0.01 70); }
+.intro p { margin: 6px 0; color: oklch(70% 0.01 70); }
+.intro a { color: oklch(82% 0.10 205); }
+.stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 40px 36px; padding: 28px 16px 64px; }
+.fig { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.fig.desk { width: 100%; max-width: 1440px; }
+.cap { font-size: 12px; color: oklch(62% 0.01 70); }
+.frame { position: relative; overflow: hidden; box-shadow: 0 0 0 1px oklch(28% 0.012 65), 0 24px 60px oklch(4% 0.01 65 / .6); }
+.frame.phone { width: 390px; height: 844px; border-radius: 34px; overflow-y: auto; scrollbar-width: none; }
+.frame.phone::-webkit-scrollbar { display: none; }
+.desk-wrap { width: 100%; overflow: hidden; }
+html.peek .intro, html.peek .cap { display: none; } html.peek body { background: transparent; }
+.frame.desk { width: 1440px; border-radius: 12px; transform-origin: 0 0; }
+
+/* ── the design ─────────────────────────────────────────────────────── */
+.screen {
+  container-type: inline-size; min-height: 100%;
+  color-scheme: dark;
+  /* nearly black and nearly neutral: the apps bring the colour now */
+  --bg:        oklch(13.5% 0.008 65);
+  --surface:   oklch(18% 0.010 65);
+  --surface-2: oklch(22.5% 0.012 65);
+  --line:      oklch(27% 0.012 65);
+  --line-2:    oklch(37% 0.016 65);
+  --text:      oklch(95% 0.008 75);
+  --dim:       oklch(70% 0.012 70);
+  --faint:     oklch(56% 0.012 70);
+  --accent:    oklch(82% 0.10 205);
+  --on-accent: oklch(21% 0.04 220);
+  --ok:        oklch(78% 0.12 160);
+  --degraded:  oklch(82% 0.14 85);
+  --down:      oklch(70% 0.17 25);
+  --unknown:   oklch(60% 0.01 65);
+  --disabled:  oklch(56% 0.012 70);
+  --display: 'Bricolage Grotesque', 'Lexend', sans-serif;
+  /* the one cool surface on the page: the harbour's water */
+  --water:      oklch(18.5% 0.030 235);
+  --water-line: oklch(27% 0.030 235);
+  --quay:       oklch(26% 0.022 235);
+  background: var(--bg); color: var(--text);
+  font: 15px/1.4 'Lexend', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+}
+.screen *, .screen *::before, .screen *::after { box-sizing: border-box; }
+.screen a { color: inherit; text-decoration: none; }
+.screen h1, .screen h2, .screen p { margin: 0; }
+.screen :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tnum { font-variant-numeric: tabular-nums; }
+.mk { flex: none; display: block; }
+.mk-ok { color: var(--ok); } .mk-degraded { color: var(--degraded); } .mk-down { color: var(--down); }
+.mk-unknown { color: var(--unknown); } .mk-disabled { color: var(--disabled); }
+.app-ico { display: block; flex: none; }
+.app-ico.fallback { display: grid; place-items: center; background: var(--surface-2); color: var(--dim); font-weight: 500; box-shadow: inset 0 0 0 1px var(--line-2); }
+
+.pg { display: flex; flex-direction: column; gap: 26px; min-height: 844px; padding: 14px 16px 0; }
+.pg > * { order: 5; }
+
+.top { order: 0; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 650 17px var(--display); letter-spacing: -0.02em; }
+.brand .app-ico { width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 0 0 1px oklch(100% 0 0 / .08); }
+.ctl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; font-size: 14px; font-weight: 500; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.ctl svg { color: var(--accent); }
+
+/* the headline is the state, in words, as big as the page allows */
+.state { order: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.state h1 { font: 700 44px/0.98 var(--display); letter-spacing: -0.035em; font-variation-settings: 'opsz' 96; text-wrap: balance; }
+.state h1 em { font-style: normal; color: var(--down); }
+.state p { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+
+/* the hero: Meridian's own harbour mark, drawn from live state, with the state in words beneath.
+   A docked ship is the healthy mark, so the shelf below can stay quiet. */
+.hero { order: 1; overflow: hidden; border-radius: 26px; background: var(--water); box-shadow: inset 0 0 0 1px var(--water-line); }
+.hero svg { display: block; width: 100%; height: auto; }
+.hero .state { padding: 0 18px 18px; gap: 6px; }
+.hero .state h1 { font-size: 42px; }
+.hero .state p { font-size: 12.5px; }
+.q-label { font: 400 11px 'Lexend', sans-serif; fill: var(--dim); }
+.w-label { font: 400 10.5px 'Lexend', sans-serif; fill: var(--faint); }
+.slip-name { font: 400 11.5px 'Lexend', sans-serif; fill: var(--dim); }
+.slip-name.down { fill: var(--down); }
+/* ships sail in on load, one after another: the state arriving, not decoration */
+.ship { animation: sail .8s cubic-bezier(.2, .75, .25, 1) both; animation-delay: calc(var(--i) * 45ms + 120ms); transition: filter .15s; }
+@keyframes sail { from { transform: translateY(54px); opacity: 0; } 55% { opacity: 1; } }
+.ship.lit { filter: brightness(1.3) drop-shadow(0 0 7px oklch(100% 0 0 / .35)); }
+.ripple { fill: none; stroke: var(--down); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: ripple 2.6s ease-out infinite; }
+@keyframes ripple { from { transform: scale(.4); opacity: .8; } to { transform: scale(2.4); opacity: 0; } }
+/* pointing at an app lights its ship, and the other way round */
+.app.lit .app-ico { transform: translateY(-3px); }
+.app.lit .nm { color: var(--accent); }
+.slip-name { transition: opacity .15s; }
+.slip-name.degraded { fill: var(--degraded); }
+.slip-name.quiet { opacity: 0; }
+.slip-name.quiet.lit { opacity: 1; fill: var(--text); }
+
+/* after the first scroll the harbour folds into a bar: the same ships at a fifth of the height */
+.mini { order: -1; position: sticky; top: 0; z-index: 10; height: 0; margin: -14px -16px -26px; }
+.mini-bar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; background: color-mix(in srgb, var(--water) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--water-line), 0 10px 30px oklch(0% 0 0 / .35); transform: translateY(-100%); opacity: 0; transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.screen.condensed .mini-bar { transform: none; opacity: 1; }
+.mini-bar .app-ico { width: 28px; height: 28px; border-radius: 8px; }
+.mini-bar .h-mini { flex: none; width: 136px; height: 30px; }
+.mini-state { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 650 15px var(--display); letter-spacing: -0.01em; white-space: nowrap; }
+.mini-state.bad { color: var(--down); }
+
+.alert { order: 2; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 76px; padding: 12px 16px 12px 12px; border-radius: 20px; background: color-mix(in srgb, var(--down) 13%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--down) 55%, transparent); }
+.alert .app-ico { width: 48px; height: 48px; border-radius: 13px; filter: grayscale(1) brightness(.75); }
+.alert b { display: flex; align-items: center; gap: 7px; font-weight: 500; }
+.alert small { display: block; font-size: 13px; color: var(--dim); }
+.alert .go { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--accent); }
+
+/* shelves */
+.shelf { display: flex; flex-direction: column; gap: 14px; }
+.shelf h2 { display: flex; justify-content: space-between; font: 600 13px var(--display); letter-spacing: -0.005em; color: var(--dim); }
+.shelf h2 span { font: 400 12px 'Lexend', sans-serif; color: var(--faint); }
+.apps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 10px; }
+.app { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 44px; padding: 2px 0; text-align: center; border-radius: 14px; }
+.app .ico-wrap { position: relative; }
+.app .app-ico { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 0 0 1px oklch(100% 0 0 / .07), 0 6px 16px oklch(0% 0 0 / .35); transition: transform .15s; }
+.app .app-ico.fallback { font-size: 26px; }
+a.app:active .app-ico { transform: scale(.94); }
+.app .nm { max-width: 100%; font-size: 12.5px; font-weight: 450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .vt { margin-top: -5px; font-size: 11.5px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.app .vt b { font-weight: 500; color: var(--text); }
+.app .vt.aging b { color: var(--dim); }
+.app .vt.fix { color: var(--accent); font-weight: 500; }
+/* healthy is quiet: only a problem earns a mark on the icon */
+.badge { position: absolute; right: -6px; top: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 2px var(--bg); }
+.badge.down { background: var(--down); color: var(--bg); }
+.badge.down .mk { color: oklch(18% 0.02 25); }
+.app.is-down .app-ico { filter: grayscale(1) brightness(.6); }
+.app.is-disabled .app-ico { opacity: .38; filter: saturate(.2); }
+.app.is-disabled .nm { color: var(--faint); }
+.app.static .app-ico { box-shadow: 0 0 0 1px oklch(100% 0 0 / .07); }
+
+/* the backbone sits on a dock, a step back from the everyday apps */
+.shelf.back .apps { padding: 18px 12px 16px; background: var(--surface); border-radius: 26px; box-shadow: inset 0 0 0 1px var(--line); }
+.shelf.back .app .app-ico { width: 52px; height: 52px; border-radius: 15px; box-shadow: 0 0 0 1px oklch(100% 0 0 / .07); }
+.shelf.back .app .app-ico.fallback { font-size: 21px; }
+
+/* search lives where the thumb is */
+.dock { order: 99; position: sticky; bottom: 0; margin: 8px -16px 0; padding: 26px 16px 18px; background: linear-gradient(to bottom, transparent, var(--bg) 26px); }
+.search { display: grid; gap: 8px; padding: 8px; background: color-mix(in srgb, var(--surface-2) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line-2), 0 14px 40px oklch(0% 0 0 / .5); }
+.field { position: relative; display: block; }
+.field svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--dim); }
+.field input { width: 100%; height: 46px; padding: 0 14px 0 44px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 0; border-radius: 15px; }
+.field input::placeholder { color: var(--dim); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--text); background: var(--surface); border: 0; border-radius: 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+@container (min-width: 768px) {
+  .pg { max-width: 1040px; margin: 0 auto; padding: 28px 32px 56px; gap: 40px; min-height: 0; }
+  .state { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 32px; }
+  .state h1 { font-size: 76px; }
+  .hero .state { padding: 4px 30px 28px; }
+  .hero .state h1 { font-size: 72px; }
+  .mini { display: none; }
+  .alert { max-width: 640px; }
+  .dock { order: 3; position: static; margin: 0; padding: 0; background: none; }
+  .search { grid-template-columns: minmax(0, 1fr) 160px 180px; max-width: 760px; }
+  .pair { display: contents; }
+  .apps { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 28px 12px; }
+  .app .app-ico { width: 76px; height: 76px; border-radius: 21px; }
+  .shelf.back .apps { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .shelf.back .app .app-ico { width: 60px; height: 60px; border-radius: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .app-ico, .ship, .mini-bar, .slip-name { transition: none; }
+  .ship { animation: none; }
+  .ripple { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>B+A. The shelf, with a harbour</h1>
+  <p>B underneath: the icon shelf, the quiet healthy state, the headline in words, search in the thumb
+  dock. The headline now sits in water, under A's harbour: Meridian's own mark (#51) drawn from live
+  state. Every ship is a service, in the colour of its icon on the shelf below.</p>
+  <p>The harbour also settles B's open question. Each state still has a mark that is not just colour:
+  a docked ship for healthy, half drawn for degraded, an empty slip for down, an outline for off.
+  That frees the shelf to mark only problems. Ships sail in on load. On a desktop, pointing at an app
+  lights its ship, and pointing at a ship lights its app. <a href="index.html">All directions</a></p>
+</header>
+<div class="stage" id="stage"></div>
+
+<script>
+if (location.hash === "#peek") document.documentElement.classList.add("peek");
+/* ── the estate (illustrative; in the app all of this is config.yaml) ── */
+const APPS = {
+  polaris:     { name: 'Polaris', desc: 'search-augmented assistant', hue: 85,  glyph: '<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z" fill="currentColor" stroke="none"/>' },
+  ivy:         { name: 'Ivy', desc: 'mail', hue: 150, glyph: '<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14z"/><path d="M5 19l8-8"/>' },
+  harbor:      { name: 'Harbor', desc: 'personal library', hue: 235, glyph: '<path d="M4 5.5c3-1 5.5-.6 8 1.2 2.5-1.8 5-2.2 8-1.2v13c-3-1-5.5-.6-8 1.2-2.5-1.8-5-2.2-8-1.2z"/><path d="M12 6.7v13"/>' },
+  coffer:      { name: 'Coffer', desc: 'finance tracker', hue: 60, glyph: '<rect x="4" y="9.5" width="16" height="10" rx="1.6"/><path d="M4 13h16M6 9.5C6 6.5 8.7 5 12 5s6 1.5 6 4.5M12 13v2.6"/>' },
+  searxng:     { name: 'SearXNG', desc: 'private search', hue: 270, glyph: '<circle cx="10.5" cy="10.5" r="5.6"/><path d="M15 15l4.8 4.8"/>' },
+  bwmon:       { name: 'bwmon', desc: 'exit-node bandwidth', hue: 195, glyph: '<path d="M3 12c2.3-5 4.7-5 6 0s3.7 5 6 0 4.7-5 6 0"/>' },
+  adguard:     { name: 'AdGuard Home', desc: 'DNS filtering', hue: 168, glyph: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>' },
+  unbound:     { name: 'Unbound', desc: 'caching resolver' },
+  vaultwarden: { name: 'Vaultwarden', desc: 'passwords', hue: 252, glyph: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/>' },
+  tailscale:   { name: 'Tailscale', desc: 'exit node', hue: 215, glyph: '<g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="2" opacity=".35"/><circle cx="12" cy="5" r="2" opacity=".35"/><circle cx="19" cy="5" r="2" opacity=".35"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2" opacity=".35"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2" opacity=".35"/></g>' },
+  mira:        { name: 'Mira', desc: 'Telegram companion', hue: 310, glyph: '<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/>' },
+  outpost:     { name: 'Outpost', desc: 'Minecraft, on demand', hue: 35, glyph: '<path d="M3 20h18M6 20l6-12 6 12M12 8V3.5l4 1.6-4 1.6"/>' },
+  meridian:    { name: 'Meridian', desc: 'this page', bg: 'oklch(25% 0.055 235)', fg: 'oklch(84% 0.10 205)',
+                 glyph: '<path d="M2.5 5h19" stroke-width="2.6"/><path d="M4.5 5v14M9.5 5v14M14.5 5v14M19.5 5v14" stroke-width="1.4"/><rect x="5.9" y="7.5" width="2.2" height="8" rx="1.1" fill="currentColor" stroke="none"/><rect x="15.9" y="7.5" width="2.2" height="6.5" rx="1.1" fill="currentColor" stroke="none"/>' },
+};
+const BASE = [
+  { id: 'polaris', sec: 'everyday', vital: ['r935', 'build'] },
+  { id: 'ivy', sec: 'everyday', vital: ['4', 'need you'] },
+  { id: 'harbor', sec: 'everyday' },
+  { id: 'coffer', sec: 'everyday' },
+  { id: 'searxng', sec: 'everyday' },
+  { id: 'bwmon', sec: 'everyday', vital: ['0.5', 'GB today'] },
+  { id: 'adguard', sec: 'backbone', vital: ['12%', 'blocked'] },
+  { id: 'unbound', sec: 'backbone', static: true },
+  { id: 'vaultwarden', sec: 'backbone' },
+  { id: 'tailscale', sec: 'backbone', vital: ['2', 'peers online'], static: true },
+  { id: 'mira', sec: 'backbone', static: true },
+  { id: 'outpost', sec: 'backbone', status: 'disabled' },
+  { id: 'meridian', sec: 'backbone', static: true },
+];
+function board(kind) {
+  return BASE.map(s => {
+    const t = { status: 'ok', ...s, ...APPS[s.id] };
+    if (kind === 'down') {
+      if (s.id === 'bwmon') Object.assign(t, { status: 'down', why: 'no answer for 3 min', age: '3m ago' });
+      if (s.id === 'harbor') Object.assign(t, { status: 'degraded', why: 'its count failed' });
+      if (s.id === 'adguard') Object.assign(t, { age: '2m ago' });
+    }
+    return t;
+  });
+}
+function tally(b) {
+  const on = b.filter(s => s.status !== 'disabled');
+  return { up: on.filter(s => s.status === 'ok' || s.status === 'degraded').length, total: on.length,
+           down: b.filter(s => s.status === 'down'), degraded: b.filter(s => s.status === 'degraded') };
+}
+const MARK = {
+  ok: '<circle cx="10" cy="10" r="5.2" fill="currentColor"/>',
+  degraded: '<circle cx="10" cy="10" r="5.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 4.6a5.4 5.4 0 0 1 0 10.8z" fill="currentColor"/>',
+  down: '<path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  unknown: '<circle cx="10" cy="10" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  disabled: '<path d="M5.5 10h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+};
+const WORD = { ok: 'healthy', degraded: 'degraded', down: 'down', unknown: 'unknown', disabled: 'off' };
+const mark = (st, size = 18) => `<svg class="mk mk-${st}" width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true">${MARK[st]}</svg>`;
+function appIcon(id, cls = '') {
+  const a = APPS[id];
+  if (!a.hue && !a.bg) return `<span class="app-ico fallback ${cls}" aria-hidden="true">${a.name[0]}</span>`;
+  const bg = a.bg || `oklch(44% 0.09 ${a.hue})`, fg = a.fg || `oklch(95% 0.045 ${a.hue})`;
+  return `<svg class="app-ico ${cls}" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="${bg}"/><g transform="translate(4.8 4.8) scale(.6)" fill="none" stroke="${fg}" color="${fg}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${a.glyph}</g></svg>`;
+}
+const I = {
+  search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  spark: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z"/></svg>',
+  arrow: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+};
+function search(id, q = '') {
+  const off = q ? '' : 'disabled';
+  return `<form class="search" role="search" onsubmit="return false">
+    <label class="field">${I.search}<span class="sr">Search</span><input type="search" placeholder="Search anything" value="${q}" enterkeyhint="search" oninput="this.form.querySelectorAll('.btn').forEach(b=>b.disabled=!this.value.trim())"></label>
+    <div class="pair"><button class="btn primary" ${off}>${I.search} Search</button><button type="button" class="btn" ${off}>${I.spark} Ask Polaris</button></div>
+  </form>`;
+}
+function stage(figs) {
+  document.getElementById('stage').innerHTML = figs.map(f => {
+    const frame = `<div class="frame ${f.kind}"><div class="screen">${f.html}</div></div>`;
+    return `<figure class="fig ${f.kind}"><figcaption class="cap">${f.cap}</figcaption>${f.kind === 'desk' ? `<div class="desk-wrap">${frame}</div>` : frame}</figure>`;
+  }).join('');
+  fit();
+}
+function fit() {
+  document.querySelectorAll('.desk-wrap').forEach(w => {
+    const f = w.firstElementChild, s = Math.min(1, w.clientWidth / 1440);
+    f.style.transform = `scale(${s})`; w.style.height = f.offsetHeight * s + 'px';
+  });
+}
+addEventListener('resize', fit);
+document.fonts && document.fonts.ready.then(fit);
+document.addEventListener('click', e => { if (e.target.closest('.screen a')) e.preventDefault(); });
+
+/* ── direction B+A ──────────────────────────────────────────────────── */
+// What the current frame is showing: how berths are named on desktop, and a frozen pointer for the mockup.
+let VIEW = {};
+
+// One drawing at three sizes: the phone hero, the desktop hero, and the miniature in the condensed bar.
+const SIZES = {
+  phone: { W: 358, H: 132, padX: 14, gap: 16, quayH: 22, pierEnd: 112, top: 30, L: 54, N: 16, hw: 8, pier: 2.2 },
+  wide:  { W: 976, H: 206, padX: 28, gap: 40, quayH: 28, pierEnd: 168, top: 40, L: 86, N: 24, hw: 17, pier: 2.2 },
+  mini:  { W: 136, H: 30, padX: 1, gap: 7, quayH: 3, pierEnd: 30, top: 5, L: 14, N: 6, hw: 3.4, pier: 0.8 },
+};
+function harbour(b, t, size) {
+  const P = SIZES[size], wide = size === 'wide', mini = size === 'mini';
+  const names = VIEW.names || 'all';
+  const slipW = (P.W - P.padX * 2 - P.gap) / b.length;
+  let out = '';
+  if (!mini) {
+    for (let k = 0; k < 5; k++) {
+      const y = (wide ? 96 : 66) + k * (wide ? 22 : 16), a = 5 + k * 2;
+      let d = `M0 ${y}`;
+      for (let x = 0; x <= P.W; x += P.W / 5) d += ` Q${x + P.W / 10} ${y + (k % 2 ? a : -a)} ${x + P.W / 5} ${y}`;
+      out += `<path d="${d}" fill="none" stroke="var(--water-line)" stroke-width="1" opacity="${0.7 - k * 0.1}"/>`;
+    }
+  }
+  out += `<rect width="${P.W}" height="${P.quayH}" fill="var(--quay)"/>`;
+  if (!mini) out += `<text x="${P.padX}" y="${P.quayH - (wide ? 10 : 7)}" class="q-label">lepotato</text>`;
+  let x = P.padX, i = 0;
+  [['everyday', b.filter(s => s.sec === 'everyday')], ['backbone', b.filter(s => s.sec === 'backbone')]].forEach(([label, g]) => {
+    const x0 = x;
+    g.forEach(s => {
+      const cx = x + slipW / 2, hw = Math.min(slipW * 0.3, P.hw);
+      const len = 0.72 + ((s.name.charCodeAt(0) * 7 + s.name.length * 13) % 28) / 100;
+      const top = P.top, L = P.L * len, N = P.N, r = hw * 0.55;
+      const hull = `M${cx - hw} ${top + r} Q${cx - hw} ${top} ${cx - hw + r} ${top} H${cx + hw - r} Q${cx + hw} ${top} ${cx + hw} ${top + r} V${top + L * 0.62} C${cx + hw} ${top + L * 0.9} ${cx + hw * 0.45} ${top + L + N * 0.55} ${cx} ${top + L + N} C${cx - hw * 0.45} ${top + L + N * 0.55} ${cx - hw} ${top + L * 0.9} ${cx - hw} ${top + L * 0.62} Z`;
+      const a = APPS[s.id], fill = a.hue ? `oklch(60% 0.11 ${a.hue})` : a.bg ? 'oklch(60% 0.08 215)' : 'oklch(62% 0.015 240)';
+      const deck = mini ? '' : `<rect x="${cx - hw * 0.5}" y="${top + L * 0.14}" width="${hw}" height="${L * 0.3}" rx="${hw * 0.3}" fill="oklch(100% 0 0 / .24)"/><path d="M${cx} ${top + L * 0.55}V${top + L + N * 0.55}" stroke="oklch(0% 0 0 / .18)"/>`;
+      const lit = VIEW.lit === s.id && !mini ? ' lit' : '';
+      let ship = '';
+      if (s.status === 'ok') ship = `<path d="${hull}" fill="${fill}"/>${deck}`;
+      if (s.status === 'degraded') ship = `<clipPath id="c-${s.id}-${size}"><rect x="${cx - hw}" y="${top}" width="${hw}" height="${L + N}"/></clipPath><path d="${hull}" fill="none" stroke="var(--degraded)" stroke-width="${mini ? 1 : 1.8}"/><path d="${hull}" fill="var(--degraded)" clip-path="url(#c-${s.id}-${size})"/>`;
+      if (s.status === 'disabled') ship = `<path d="${hull}" fill="none" stroke="var(--disabled)" stroke-width="${mini ? 0.8 : 1.2}" stroke-dasharray="${mini ? '1.5 2' : '2 4'}"/>`;
+      if (s.status === 'down') {
+        const m = wide ? 7 : mini ? 2.6 : 4.5;
+        out += `<path d="${hull}" fill="none" stroke="var(--down)" stroke-width="${mini ? 0.9 : 1.4}" stroke-dasharray="${mini ? '2 2' : '4 4'}"/><path d="M${cx - m} ${top + L * 0.5 - m}l${m * 2} ${m * 2}M${cx + m} ${top + L * 0.5 - m}l${-m * 2} ${m * 2}" stroke="var(--down)" stroke-width="${wide ? 2.8 : mini ? 1.5 : 2.2}" stroke-linecap="round"/>`;
+        if (!mini) out += `<circle class="ripple" cx="${cx}" cy="${top + L + N + 4}" r="${wide ? 9 : 6}"/>`;
+      } else {
+        out += `<g class="ship${lit}" ${mini ? '' : `data-id="${s.id}"`} style="--i:${i}">${ship}</g>`;
+      }
+      if (wide) {
+        const problem = s.status === 'down' || s.status === 'degraded';
+        const shown = names === 'all' || (names === 'problems' && problem);
+        out += `<text x="${cx}" y="${P.pierEnd + 22}" text-anchor="middle" data-id="${s.id}" class="slip-name ${s.status}${shown ? '' : ' quiet'}${lit}">${s.name.split(' ')[0]}</text>`;
+      }
+      x += slipW; i++;
+    });
+    for (let k = 0; k <= g.length; k++) {
+      const px = x0 + k * slipW, end = k === 0 || k === g.length, w = end ? P.pier * 2 : P.pier;
+      out += `<rect x="${px - w / 2}" y="${P.quayH}" width="${w}" height="${P.pierEnd - P.quayH}" rx="${mini ? 0.4 : 1}" fill="var(--quay)"/>`;
+    }
+    if (size === 'phone') out += `<text x="${x0}" y="${P.pierEnd + 14}" class="w-label">${label}</text>`;
+    x += P.gap;
+  });
+  const label = mini ? 'aria-hidden="true"' : `role="img" aria-label="The harbour: ${t.up} of ${t.total} services in their berths"`;
+  return `<svg class="h-${size}" viewBox="0 0 ${P.W} ${P.H}" ${label}>${out}</svg>`;
+}
+document.addEventListener('mouseover', e => {
+  const scr = e.target.closest && e.target.closest('.screen');
+  if (!scr) return;
+  const el = e.target.closest('[data-id]');
+  scr.querySelectorAll('.lit').forEach(n => n.classList.remove('lit'));
+  if (el) scr.querySelectorAll(`[data-id="${el.dataset.id}"]`).forEach(n => n.classList.add('lit'));
+});
+
+const cog = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
+
+function tile(s) {
+  const badge = s.status === 'ok' ? '' : `<span class="badge ${s.status}">${mark(s.status, s.status === 'down' ? 16 : 18)}</span>`;
+  const sr = `<span class="sr">, ${WORD[s.status]}</span>`;
+  let under = s.vital ? `<span class="vt ${s.age ? 'aging' : ''}"><b>${s.vital[0]}</b> ${s.vital[1]}</span>` : '';
+  if (s.status === 'disabled') under = '<span class="vt">off</span>';
+  if (s.status === 'down') under = '<span class="vt fix">restart →</span>';
+  const body = `<span class="ico-wrap">${appIcon(s.id)}${badge}</span><span class="nm">${s.name}${sr}</span>${under}`;
+  const cls = `app is-${s.status} ${s.static ? 'static' : ''} ${VIEW.lit === s.id ? 'lit' : ''}`;
+  return s.static && s.status !== 'down' ? `<li><div class="${cls}" role="group" data-id="${s.id}">${body}</div></li>` : `<li><a class="${cls}" href="#" data-id="${s.id}">${body}</a></li>`;
+}
+function screen(kind, wide, view = {}) {
+  VIEW = view;
+  const b = board(kind), t = tally(b);
+  const d = t.down[0];
+  const head = d
+    ? `<h1><em>${d.name}</em> needs you.</h1>`
+    : t.degraded.length ? `<h1>Up, mostly.</h1>` : `<h1>All ${t.total} up.</h1>`;
+  const sub = `<p class="tnum">${t.up} of ${t.total} up · checked 8s ago · lepotato up 16 days</p>`;
+  const short = d ? `<span class="mini-state bad">${mark('down', 13)}${d.name} down</span>` : `<span class="mini-state">All ${t.total} up</span>`;
+  const alert = d ? `<a class="alert" href="#">${appIcon(d.id)}<span><b>${d.name} is down ${mark('down', 14)}</b><small>${d.why}. Last reading ${d.vital[0]} ${d.vital[1]}, ${d.age}.</small></span><span class="go">restart ${I.arrow}</span></a>` : '';
+  const shelf = (sec, cls) => {
+    const items = b.filter(s => s.sec === sec);
+    return `<section class="shelf ${cls}"><h2>${sec[0].toUpperCase() + sec.slice(1)}<span class="tnum">${items.length}</span></h2><ul class="apps">${items.map(tile).join('')}</ul></section>`;
+  };
+  const html = `<div class="pg">
+    <div class="mini" aria-hidden="true"><div class="mini-bar">${appIcon('meridian')}${harbour(b, t, 'mini')}${short}</div></div>
+    <header class="top"><a class="brand" href="#">${appIcon('meridian')}<span>Meridian</span></a><a class="ctl" href="#">${cog} Control</a></header>
+    <div class="hero">${harbour(b, t, wide ? 'wide' : 'phone')}<div class="state">${head}${sub}</div></div>
+    ${alert}
+    ${shelf('everyday', '')}
+    ${shelf('backbone', 'back')}
+    <div class="dock">${search()}</div>
+  </div>`;
+  VIEW = {};
+  return html;
+}
+stage([
+  { kind: 'phone', cap: 'Everything up, 390 × 844: scroll it, and the harbour folds into the bar', html: screen('ok', false) },
+  { kind: 'phone', cap: 'bwmon down, Harbor degraded', html: screen('down', false) },
+  { kind: 'phone scrolled', cap: 'bwmon down, after the first scroll', html: screen('down', false) },
+  { kind: 'desk', cap: 'Desktop 1 of 3: a name under every berth', html: screen('down', true, { names: 'all' }) },
+  { kind: 'desk', cap: 'Desktop 2 of 3: names only where something is wrong, the way the shelf marks only problems', html: screen('down', true, { names: 'problems' }) },
+  { kind: 'desk', cap: 'Desktop 3 of 3: no names until you point; shown pointing at Ivy (move the mouse over it to try)', html: screen('down', true, { names: 'none', lit: 'ivy' }) },
+]);
+
+// the bar appears once the hero has scrolled out from under it
+document.querySelectorAll('.frame.phone').forEach(f => {
+  const scr = f.firstElementChild, hero = scr.querySelector('.hero');
+  const sync = () => scr.classList.toggle('condensed', f.scrollTop > hero.offsetTop + hero.offsetHeight - 60);
+  f.addEventListener('scroll', sync, { passive: true });
+  if (f.closest('.scrolled')) { f.scrollTop = hero.offsetTop + hero.offsetHeight + 10; }
+  sync();
+});
+</script>
+</body>
+</html>

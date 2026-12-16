@@ -277,7 +277,8 @@ accepted): `go.yaml.in/yaml/v3`, `github.com/spf13/cobra`, `github.com/charmbrac
 (enforced by the invariants test). Test-only helpers: none; use the standard library.
 
 **Web allowlist**: `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-static`, `vite`,
-`@fontsource-variable/lexend`, `@lucide/svelte`; dev only: `typescript`, `svelte-check`, `eslint`
+`@fontsource-variable/lexend`, `@fontsource-variable/bricolage-grotesque` (decision #110),
+`@lucide/svelte`; dev only: `typescript`, `svelte-check`, `eslint`
 (+ svelte plugin), `prettier` (+ svelte plugin), `vitest`, `@testing-library/svelte`, `jsdom`,
 `@playwright/test`, `@axe-core/playwright`, `fast-check`. The toolchain's required companions are
 allowed with the package that needs them (decision #72): `@sveltejs/vite-plugin-svelte`,

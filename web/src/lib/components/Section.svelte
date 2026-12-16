@@ -2,17 +2,33 @@
 	import type { Section } from '#lib/api/types';
 	import Tile from './Tile.svelte';
 
-	let { section, now }: { section: Section; now: number } = $props();
+	let {
+		section,
+		now,
+		tray = false,
+		lit = null,
+		onpoint
+	}: {
+		section: Section;
+		now: number;
+		/** Later sections sit on a tray, a step back from the first (docs/DESIGN.md "Launcher"). */
+		tray?: boolean;
+		lit?: string | null;
+		onpoint?: (id: string | null) => void;
+	} = $props();
 </script>
 
 <!-- An empty section renders nothing at all, not a heading over blank space (docs/DESIGN.md). -->
 {#if section.services.length > 0}
-	<section class="section" aria-labelledby="section-{section.id}">
-		<h2 class="title" id="section-{section.id}">{section.title}</h2>
-		<ul class="tiles">
+	<section class="shelf" class:tray aria-labelledby="section-{section.id}">
+		<div class="head">
+			<h2 class="title" id="section-{section.id}">{section.title}</h2>
+			<span class="count" aria-hidden="true">{section.services.length}</span>
+		</div>
+		<ul class="apps">
 			{#each section.services as service (service.id)}
-				<li class="cell">
-					<Tile {service} {now} />
+				<li>
+					<Tile {service} {now} lit={lit === service.id} {onpoint} />
 				</li>
 			{/each}
 		</ul>
@@ -20,46 +36,58 @@
 {/if}
 
 <style>
-	.section {
+	.shelf {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 14px;
+	}
+
+	.head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
 	}
 
 	.title {
-		font-size: var(--fs-meta);
-		font-weight: 500;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font: 600 13px var(--font-display);
 		color: var(--color-text-dim);
 	}
 
-	.tiles {
+	.count {
+		font-size: var(--fs-meta);
+		color: var(--color-text-faint);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.apps {
 		display: grid;
-		grid-template-columns: 1fr;
-		gap: 8px;
+		/* Four to a row on a 390px phone, fewer at 200% zoom, more on a desktop: the width decides. */
+		grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+		gap: 20px 10px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.cell {
-		display: flex;
+	.tray {
+		--icon-size: 52px;
 	}
 
-	.cell :global(.tile) {
-		flex: 1;
+	.tray .apps {
+		padding: 18px 12px 16px;
+		background: var(--color-surface);
+		border-radius: 26px;
+		box-shadow: inset 0 0 0 1px var(--color-border);
 	}
 
 	@media (min-width: 768px) {
-		.tiles {
-			grid-template-columns: repeat(2, 1fr);
+		.apps {
+			grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+			gap: 28px 12px;
 		}
-	}
 
-	@media (min-width: 1200px) {
-		.tiles {
-			grid-template-columns: repeat(3, 1fr);
+		.tray {
+			--icon-size: 60px;
 		}
 	}
 </style>

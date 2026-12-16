@@ -30,12 +30,35 @@
 	--status-down: oklch(68% 0.17 25);
 	--status-unknown: oklch(58% 0.01 65);
 
+	/* the harbour: the one cool surface on the page, so its water reads as water */
+	--color-water: oklch(18.5% 0.03 235);
+	--color-water-line: oklch(27% 0.03 235);
+	--color-quay: oklch(26% 0.022 235);
+	--color-deck: oklch(100% 0 0 / 0.24); /* the light on a ship's deck */
+	--color-edge: oklch(100% 0 0 / 0.07); /* the hairline round an icon */
+
+	/* depth, used sparingly: an icon on the shelf, the search dock, the folded bar, a lit ship */
+	--shadow-icon: 0 6px 16px oklch(0% 0 0 / 0.35);
+	--shadow-float: 0 14px 40px oklch(0% 0 0 / 0.5);
+	--shadow-bar: 0 10px 30px oklch(0% 0 0 / 0.35);
+	--glow-lit: drop-shadow(0 0 7px oklch(100% 0 0 / 0.35));
+
 	--font-ui: 'Lexend Variable', system-ui, sans-serif;
-	--fs-vital: 22px; /* the one number on a tile */
+	--font-display: 'Bricolage Grotesque Variable', 'Lexend Variable', system-ui, sans-serif;
+	--fs-headline: 42px; /* the state of the estate, in words; 72px from 768px */
 	--fs-name: 15px;
 	--fs-meta: 12px;
 	--radius: 10px;
+	--icon: 64px; /* an app icon on the shelf; 76px from 768px */
+	--radius-icon: 18px; /* Meridian owns the shape, the app owns the art */
 	--touch: 44px; /* minimum tap target, no exceptions */
+}
+
+@media (min-width: 768px) {
+	:root {
+		--fs-headline: 72px;
+		--icon: 76px;
+	}
 }
 
 *,
@@ -94,7 +117,8 @@ a {
 	min-height: var(--touch);
 }
 
-/* The only animations are the pending dot pulse and the armed-stop shake; both are optional. */
+/* Every animation is optional: the pending dot pulse, the armed-stop shake, and the launcher's ships
+   sailing in, the down berth's ripple and the folded bar's slide (docs/DESIGN.md "Accessibility"). */
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
