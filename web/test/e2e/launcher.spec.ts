@@ -83,6 +83,37 @@ test('stays readable at 200% zoom on a phone', async ({ page }) => {
 	expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 });
 
+test('keeps every search button on one line once search is a single row', async ({ page }) => {
+	// A real config has two buttons, the second with a longer label; the fixture has one, so the
+	// response gains a second here rather than in the shared fixture.
+	await page.route('**/api/status', async (route) => {
+		const response = await route.fetch();
+		const json = await response.json();
+		json.search.buttons.push({
+			label: 'Ask the assistant',
+			url_template: `${SEARCH_ORIGIN}/?q={q}`
+		});
+		await route.fulfill({ response, json });
+	});
+	// 768px is where search becomes one row and the buttons are squeezed hardest; a label that wraps
+	// there wraps on every desktop that is a little narrow.
+	await page.setViewportSize({ width: 768, height: 900 });
+	await page.reload();
+	await expect(page.locator('form[role="search"] button')).toHaveCount(2);
+	const lines = await page.locator('form[role="search"] button').evaluateAll((buttons) =>
+		buttons.map((button) => {
+			const range = document.createRange();
+			range.selectNodeContents(button);
+			const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+			return { label: button.textContent?.trim(), lines: tops.size };
+		})
+	);
+	expect(lines.length).toBeGreaterThan(0);
+	for (const { label, lines: count } of lines) {
+		expect(count, `"${label}" wraps`).toBe(1);
+	}
+});
+
 test('search buttons stay disabled until there is something to search for', async ({ page }) => {
 	const search = page.getByRole('searchbox', { name: 'Search anything' });
 	const button = page.getByRole('button', { name: 'Search the web' });

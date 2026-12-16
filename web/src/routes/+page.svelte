@@ -396,12 +396,20 @@
 			flex-direction: row;
 		}
 
+		/* In one row the field gives way, never a button label: a wrapped label reads as two buttons. */
 		.dock :global(.search .field) {
 			flex: 1;
+			min-width: 0;
+		}
+
+		.dock :global(.search .buttons) {
+			flex: none;
 		}
 
 		.dock :global(.search .buttons .button) {
+			flex: none;
 			padding: 0 22px;
+			white-space: nowrap;
 		}
 	}
 </style>
