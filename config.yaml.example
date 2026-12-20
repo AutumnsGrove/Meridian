@@ -71,7 +71,7 @@ services:
   - id: myapp                     # any stable slug; used in URLs (/control#myapp) and audit lines
     name: My App                  # display name
     section: everyday
-    icon: sparkles                # any @lucide/svelte icon name, kebab-case
+    icon: sparkles                # a @lucide/svelte name; an http(s) URL to fetch and cache; or {image: icons/x.png}
     description: what it is       # one short line under the name
     url: https://myapp.example.com    # what a *browser* opens
     probes:

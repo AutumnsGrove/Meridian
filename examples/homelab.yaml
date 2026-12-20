@@ -147,7 +147,7 @@ services:
   - id: sepia
     name: Sepia
     section: everyday
-    icon: book-open
+    icon: http://localhost:8893/icon-192.png  # Sepia's own mark, fetched and cached (decision #111)
     description: private review journal
     url: https://lepotato.taild95077.ts.net:8893
     probes:

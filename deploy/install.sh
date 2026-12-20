@@ -294,6 +294,7 @@ fi
 create_dir "$deploy_dir" "$deploy_user" "$deploy_group" 0755
 create_dir "$deploy_dir/config" "$deploy_user" "$deploy_group" 0755
 create_dir "$deploy_dir/icons" "$deploy_user" "$deploy_group" 0755
+create_dir "$deploy_dir/cache" "$deploy_user" "$deploy_group" 0755
 create_dir "$status_dir" "$deploy_user" "$deploy_group" 0755
 create_dir "$control_dir" "$deploy_user" "$deploy_group" 0755
 create_dir "$control_dir/inbox" "$deploy_user" "$deploy_group" 0755
@@ -307,6 +308,9 @@ install_file "$repo_root/deploy/docker-compose.yml" "$deploy_dir/docker-compose.
 	"$deploy_user" "$deploy_group" 0644
 if [ -e "$deploy_dir/docker-compose.yml" ] && ! grep -q 'update-signal:/update-signal' "$deploy_dir/docker-compose.yml"; then
 	note "warning: $deploy_dir/docker-compose.yml does not mount ./update-signal; add it before updating"
+fi
+if [ -e "$deploy_dir/docker-compose.yml" ] && ! grep -q 'cache:/config/cache' "$deploy_dir/docker-compose.yml"; then
+	note "warning: $deploy_dir/docker-compose.yml does not mount ./cache; fetched tile icons cannot be cached"
 fi
 # An installed compose file is never overwritten, so an older one keeps its restart policy. That is not
 # cosmetic: unless-stopped honours Docker's manual-stop flag at boot, and the kill API sets it for any

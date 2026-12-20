@@ -169,7 +169,7 @@ services:
   - id: ivy
     name: Ivy
     section: everyday
-    icon: mail
+    icon: http://localhost:8418/icon-192.png  # fetched from the app and cached (decision #111)
     url: http://lepotato:8418            # browser
     probes:
       health: {kind: http_json, url: "http://localhost:8418/api/v1/health", path: status, equals: ok}
@@ -215,8 +215,10 @@ fails.
 ├── config.yaml                 # probe definitions; no secrets beyond env references
 ├── .env                        # credentials (referenced by env var name), image digest pin
 ├── docker-compose.yml          # network_mode: host; the gateway binds 127.0.0.1:8891
+├── cache/
+│   └── icons/                  # mounted rw at /config/cache — icons fetched from apps (decision #111)
 ├── control/
-│   ├── inbox/                  # the container's ONLY writable control mount (decision #63)
+│   ├── inbox/                  # the container's only writable control mount (decision #63)
 │   │   ├── tmp/                #   write here first, then rename into queue/ (same mount: atomic)
 │   │   └── queue/              #   the only way the container asks for anything
 │   └── outbox/                 # mounted READ-ONLY; written by the executor only
@@ -234,7 +236,9 @@ fails.
 ```
 
 Nothing else from the host is mounted. Not the repo, not `/etc/meridian` (so it can neither widen
-its own allowlist nor replace the host binary), not the Docker socket.
+its own allowlist nor replace the host binary), not the Docker socket. `cache/icons/` is the third
+writable mount (decision #111): the container refreshes an app's tile art there on its probe tick and
+serves it back from `/icons/cached/<id>`, and the host never reads or executes it.
 
 **Ownership:** the container runs as `${MERIDIAN_UID}:${MERIDIAN_GID}` (the deploy user, written by
 `install.sh`), the same convention Ivy uses, so the queue/results directories are writable without

@@ -321,8 +321,9 @@ window, so the page cannot show a row the file is about to lose.
   1s poll.
 - With `meridian-control.path` stopped, `/api/control/status` reports `executor.state: missing` within
   one probe tick (30s), which is what renders the "No executor" banner.
-- The container sees `control/inbox` writable and `control/outbox`, `config.yaml`, `icons` and
-  `status` read-only, with host networking, a read-only root filesystem and uid 1000.
+- The container sees `control/inbox`, `update-signal` and `cache` (fetched tile icons, decision #111)
+  writable, and `control/outbox`, `config.yaml`, `icons` and `status` read-only, with host networking,
+  a read-only root filesystem and uid 1000.
 
 ## Concurrency, limits, timeouts
 
