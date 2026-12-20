@@ -1,7 +1,19 @@
-# Meridian
+<p align="center">
+  <img src="web/icon/meridian.svg" width="144" height="144" alt="Meridian — the harbour from straight above, at evening">
+</p>
 
-The front door to the homelab: one page that links to every self-hosted service, shows whether each
-is up, and — when something needs a kick — restarts, updates or stops it from a phone.
+<h1 align="center">Meridian</h1>
+
+<p align="center">
+  The front door to the homelab: one page that links to every self-hosted service,
+  shows whether each is up, and — when something needs a kick — restarts, updates or stops it from a phone.
+</p>
+
+<p align="center">
+  <a href="https://github.com/AutumnsGrove/Meridian/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/AutumnsGrove/Meridian/ci.yml?branch=main&label=ci&style=flat-square&labelColor=16231f&color=2b241c"></a>
+  <a href="https://github.com/AutumnsGrove/Meridian/releases/latest"><img alt="latest release" src="https://img.shields.io/github/v/release/AutumnsGrove/Meridian?style=flat-square&labelColor=16231f&color=2b241c"></a>
+  <img alt="licence" src="https://img.shields.io/github/license/AutumnsGrove/Meridian?style=flat-square&labelColor=16231f&color=2b241c">
+</p>
 
 A single Go binary with a SvelteKit frontend embedded, run as a distroless container. A second,
 root-owned binary on the host (`meridian-host`) does the privileged work. The container never gets
@@ -25,7 +37,7 @@ The installer is idempotent and never overwrites an existing `config.yaml`, `tar
 `observe.json`, compose file or `.env`. `--dry-run` prints the plan and changes nothing; `--help`
 lists the rest.
 
-Then:
+Then write your config and bring it up:
 
 ```bash
 $EDITOR ~/Meridian/config.yaml          # your services, sections and probes
@@ -50,10 +62,10 @@ that file allows. The checklist is in [docs/CONTROL.md](docs/CONTROL.md).
 
 ## Update
 
-- **Dashboard:** tap update on Meridian's own row in `/control`. It pins the newest digest, pulls,
-  recreates, polls `/healthz` and rolls back if anything fails.
-- **Host binary:** `sudo deploy/install.sh --upgrade-host --version vX.Y.Z`. The container never
-  changes it; the privileged half is upgraded deliberately, by hand.
+| What | How |
+|---|---|
+| **Dashboard** | Tap update on Meridian's own row in `/control`. It pins the newest digest, pulls, recreates, polls `/healthz` and rolls back if anything fails. |
+| **Host binary** | `sudo deploy/install.sh --upgrade-host --version vX.Y.Z`. The container never changes it; the privileged half is upgraded deliberately, by hand. |
 
 A push to `main` that passes CI publishes `:latest`; a `vX.Y.Z` tag publishes the versioned image and
 the two `meridian-host` binaries with `SHA256SUMS`.
