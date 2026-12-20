@@ -63,6 +63,7 @@ func TestScheduler_RefreshesEachServicesIconOnItsTick(t *testing.T) {
 	}
 
 	// The next tick refreshes it again: a redrawn mark shows up without a restart.
+	eventually(t, "both pollers to park on their timers", func() bool { return clock.waiting() >= 2 })
 	clock.Advance(2 * time.Hour)
 	eventually(t, "the second icon refresh", func() bool {
 		mu.Lock()
@@ -96,6 +97,7 @@ func TestScheduler_AnIconFailureIsLoggedOnceAndDoesNotStopTheProbe(t *testing.T)
 		return ok && state.Health.Status == probe.StatusOK
 	})
 
+	eventually(t, "the poller to park on its timer", func() bool { return clock.waiting() == 1 })
 	clock.Advance(2 * time.Hour)
 	eventually(t, "the second icon attempt", func() bool { return attempts.Load() == 2 })
 	if got := strings.Count(buffer.String(), "icons: status 401"); got != 1 {
