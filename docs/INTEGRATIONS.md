@@ -27,6 +27,7 @@ Re-verify before implementing a phase — these are the facts the config depends
 | Harbor § | `GET http://localhost:8897/healthz` | `{"status":"ok","version":"r52.13940dc"}` | health + build vital. Exempt from Harbor's identity lock only when the Tailscale header is absent; the probe host must be in `HARBOR_ALLOWED_HOSTS` |
 | Sepia ‡ | `GET http://localhost:8893/healthz` | `{"status":"ok","version":"r116.254c9ae"}` | health + build vital. Two static fields, never the agent loop or SQLite: a chat turn takes tens of seconds, so anything that waited on it would flap the tile |
 | Glimmer ¶ | `GET http://localhost:8900/healthz` | `{"status":"ok","version":"r402.6e67704"}` | health + build vital. Exempt from Glimmer's identity lock by design (`/healthz` is the one unguarded route), and it never waits on the database, a synthesis job or a lock, so polling it is free |
+| Inky Letters | `GET http://localhost:8902/healthz` | `{"status":"ok","version":"r56.f4815be"}` | health + build vital. Two static fields, never waits on SQLite, a model or a lock; `/healthz` is exempt from Host, Origin and identity, so a loopback probe needs no header. Port 8902 because Glimmer's bridge listener took the reserved 8901 (D53 in Ink's repo) |
 
 † Pixelsort was added later than the rest of this table, so its rows are the one exception to the
 “called against the live box on 2026-10-23” line above: the endpoints were checked against the live
@@ -63,6 +64,11 @@ documents or chapters would need a route that does not exist until the player (i
 stamp is the same signal every sibling tile shows. Its four buttons were each pressed once on install
 day, with a receipt in `control/outbox/audit.jsonl`.
 
+Inky Letters' row was checked against the live service on **2026-12-20**, the day it deployed
+(`curl -s localhost:8902/healthz` → `r56.f4815be`). Its tile/vital is the build stamp for the same reason:
+the vault and its counts do not exist yet, and `/healthz` is the established two-field contract. Its restart
+button was pressed through `POST /api/control` and the receipt is in `control/outbox/audit.jsonl`.
+
 Outpost is deliberately absent: it is not deployed, and a probe for a service that is not installed
 is a permanently red tile (Meridian #19). Its reserved shape is in that issue, not here.
 
@@ -97,6 +103,7 @@ nothing about the probe changes.
 | Warbler | version/build stamp | confirms the last deploy actually landed | degraded |
 | Sepia | version/build stamp | the same signal, and the only cheap one: a review count would need a new route, and the agent path must never be behind a probe | degraded |
 | Glimmer | version/build stamp | the same signal again, and the plan says so explicitly (its D-sheet names the vital before the tile existed); a document count needs the player's routes | degraded |
+| Inky Letters | version/build stamp | the same deploy signal; the vault that could supply a note count is not built yet, and `/healthz` is the established two-field contract | degraded |
 | SearXNG | none (health only) | it either answers or it doesn't | down |
 | Vaultwarden | none (health only) | no unauthenticated API worth the exposure | down |
 | her-go | none | no web surface; unit state from `status/host.json`, so the dot is real | down if the unit is inactive |
