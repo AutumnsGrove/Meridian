@@ -69,7 +69,9 @@ without one.
 resolver, and the shape of whatever a service returns at a URL the config named. **Where it is
 validated:** [internal/probe/fetch.go](../internal/probe/fetch.go) builds a request for http(s) only,
 refuses credentials on a URL that has them, follows no redirects, has no cookie jar or environment
-proxy, caps the body at 1 MiB and puts a deadline on everything (#55). Health and vital evaluators
+proxy, caps the body at 1 MiB and puts a deadline on everything (#55). The same client fetches each
+app's tile icon, and [internal/icons](../internal/icons/) keeps only a bounded raster image — never an
+SVG, never a page — which is the only thing `/icons/cached/<id>` will ever serve (decision #111). Health and vital evaluators
 then work on decoded JSON through [internal/jsonpath](../internal/jsonpath/jsonpath.go), which is
 typed and bounded. **Fuzz targets:** `FuzzBuildRequest`, `FuzzHTTPJSON`, `FuzzVitals`,
 `FuzzDNSResponse`, `FuzzGet`, `FuzzEqual`, `FuzzNumber`. **A regression looks like:** a probe that
@@ -130,7 +132,8 @@ line instead of the last, or a fresh-looking tile built from a stale file.
 Two contract boundaries are not security boundaries but are still shared with the browser:
 `/api/status` (`FuzzBuildStatus`, golden files under `testdata/api`) and `/api/control/status`
 (`testdata/control`). Icon names (`FuzzIconName`) are the third: an accepted name is a file name in
-one directory and can never name a path elsewhere.
+one directory and can never name a path elsewhere, and a cached icon's type (`FuzzTypeOf`) is sniffed
+from its bytes because the file came from another service.
 
 ## 3. Fuzz targets
 
@@ -139,7 +142,7 @@ with `go test ./internal/invariants -run TestReviewBrief -update`; a target adde
 uncommented fails `scripts/check --fast` until you do. Edit the code, never the table.
 
 <!-- fuzz-targets:begin -->
-34 fuzz targets in 12 packages.
+35 fuzz targets in 13 packages.
 
 | Package | Target | Property asserted |
 | --- | --- | --- |
@@ -160,6 +163,7 @@ uncommented fails `scripts/check --fast` until you do. Edit the code, never the 
 | `internal/hostexec` | `FuzzSetVar` | FuzzSetVar treats the .env file and the new value as untrusted: an accepted rewrite holds exactly one assignment of the key and cannot smuggle a newline into the key or the value. |
 | `internal/hostprobe` | `FuzzParseSystemctlShow` | FuzzParseSystemctlShow checks the parser against a deliberately dumb reference: the last ActiveState line wins, an absent or empty one means no state, and Active means exactly "active". |
 | `internal/hostprobe` | `FuzzParseTailscaleStatus` | FuzzParseTailscaleStatus holds the parser to the shape of its own type: never a panic, and a state it accepts has no negative counts and never reports more online peers than it counted. |
+| `internal/icons` | `FuzzTypeOf` | FuzzTypeOf feeds arbitrary bytes at the icon cache's sniffer: the answer is always empty or one of the four raster types the gateway serves, so an SVG or a web page can never be cached as art. |
 | `internal/jsonpath` | `FuzzEqual` | FuzzEqual holds the comparison to the properties a probe rule relies on: symmetry for any pair of decoded documents, and reflexivity for the scalars it is documented to compare. |
 | `internal/jsonpath` | `FuzzGet` | FuzzGet holds the lookup to JSON's own value set: whatever document decodes, a found value is one of the types JSON can produce, and a miss says so instead of inventing a zero value. |
 | `internal/jsonpath` | `FuzzNumber` | FuzzNumber holds the numeric coercion to a finite result: whatever decodes, a number it reports is never NaN or an infinity. |
@@ -233,13 +237,17 @@ logic, no third-party import, no shell. Erosion looks like `go.yaml.in/yaml/v3` 
 systemd `ExecStartPre`. The stdlib rule and the Go allowlist rule catch the imports; the review item
 is logic leaking back into shell.
 
-**#63 — the container's only writable mount is `control/inbox/` (plus the self-update signal).**
-Results and the audit log are in a read-only `outbox/`; the atomic-rename rule of #36 is unchanged,
-which is why `tmp/` and `queue/` live inside the one writable directory. Erosion looks like a second
-writable bind mount, `control/outbox` losing `:ro`, `update-signal` becoming a directory the host
-does not re-validate, or the container pruning its own results. The compose invariants test holds the
-exact volume list and access modes, so this one fails loudly; the subtle version is a new writable
-path that the test's allowlist was widened to admit, which is a decision, not an edit.
+**#63 — the container has three writable mounts and no more: `control/inbox/`, the self-update signal,
+and the tile-icon cache (decision #111).** Results and the audit log are in a read-only `outbox/`; the
+atomic-rename rule of #36 is unchanged, which is why `tmp/` and `queue/` live inside the one writable
+control directory. The cache is the narrowest of the three: the container writes raster bytes it
+fetched itself from an icon URL in config, the gateway reads them back through an `os.Root` by service
+id, and the host never touches them. Erosion looks like a fourth writable bind mount,
+`control/outbox` losing `:ro`, `update-signal` becoming a directory the host does not re-validate,
+the cache learning to accept SVG or an unchecked content type, or the container pruning its own
+results. The compose invariants test holds the exact volume list and access modes, so this one fails
+loudly; the subtle version is a new writable path that the test's allowlist was widened to admit,
+which is a decision, not an edit.
 
 ## 5. Known sharp edges
 
@@ -251,7 +259,7 @@ backwards produces a permanently red tile that is actually healthy and a log ful
 **`network_mode: host` widens the container's reach.** On a bridge every probe URL would mean the
 container itself (#26), so the container shares the box's network namespace: it can dial every
 loopback service and the tailnet. Everything else is narrowed to compensate (read-only root
-filesystem, all capabilities dropped, no published ports, one writable mount, no shell, no socket).
+filesystem, all capabilities dropped, no published ports, three narrow writable mounts, no shell, no socket).
 That trade is deliberate (#57) and the compose invariants hold the shape; a review should confirm the
 narrowing still matches the widening.
 

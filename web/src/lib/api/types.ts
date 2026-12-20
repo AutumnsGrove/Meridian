@@ -6,8 +6,12 @@ export const SERVICE_STATUSES = ['ok', 'degraded', 'down', 'unknown', 'disabled'
 
 export type ServiceStatus = (typeof SERVICE_STATUSES)[number];
 
-/** A Lucide icon name, or a same-origin image path served from the config's icons directory. */
-export type Icon = { lucide: string } | { image: string };
+/**
+ * A Lucide icon name, a same-origin image path (from the config's icons directory or the gateway's
+ * cache of a fetched icon), or neither: a fetched icon that has never been cached, which the shelf
+ * draws as the service's first letter (decision #111).
+ */
+export type Icon = { lucide: string } | { image: string } | Record<string, never>;
 
 export type Vital = {
 	label: string;

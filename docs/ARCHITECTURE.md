@@ -124,6 +124,10 @@ invisible by accident.
   seven loopback requests every 15s forever to keep a page nobody has open current is waste.
 - Timeouts: 4s per probe hard ceiling, 6s for the whole refresh cycle. Anything slower is reported
   as a timeout, not awaited.
+- **Tile icons are fetched, not bundled.** When a service's `icon` is an http(s) URL, the same tick
+  queues a refresh of `cache/icons/<id>` on a goroutine of its own, with its own 8s budget, so neither
+  the next tick nor a page load waiting for a fresh result ever waits on an app's static files; a
+  failed or non-raster answer keeps the last good copy (decision #111).
 - **Stale-while-error:** the cache keeps the last good value and its age. A tile shows
   `0.5 GB · 2m ago` greyed out rather than `—`, because "the number I saw two minutes ago" is more
   useful than an absence, as long as the age is visible.
@@ -169,7 +173,7 @@ services:
   - id: ivy
     name: Ivy
     section: everyday
-    icon: mail
+    icon: http://localhost:8418/icon-192.png  # fetched from the app and cached (decision #111)
     url: http://lepotato:8418            # browser
     probes:
       health: {kind: http_json, url: "http://localhost:8418/api/v1/health", path: status, equals: ok}
@@ -215,8 +219,10 @@ fails.
 ├── config.yaml                 # probe definitions; no secrets beyond env references
 ├── .env                        # credentials (referenced by env var name), image digest pin
 ├── docker-compose.yml          # network_mode: host; the gateway binds 127.0.0.1:8891
+├── cache/
+│   └── icons/                  # mounted rw at /config/cache — icons fetched from apps (decision #111)
 ├── control/
-│   ├── inbox/                  # the container's ONLY writable control mount (decision #63)
+│   ├── inbox/                  # the container's only writable control mount (decision #63)
 │   │   ├── tmp/                #   write here first, then rename into queue/ (same mount: atomic)
 │   │   └── queue/              #   the only way the container asks for anything
 │   └── outbox/                 # mounted READ-ONLY; written by the executor only
@@ -234,7 +240,9 @@ fails.
 ```
 
 Nothing else from the host is mounted. Not the repo, not `/etc/meridian` (so it can neither widen
-its own allowlist nor replace the host binary), not the Docker socket.
+its own allowlist nor replace the host binary), not the Docker socket. `cache/icons/` is the third
+writable mount (decision #111): the container refreshes an app's tile art there on its probe tick and
+serves it back from `/icons/cached/<id>`, and the host never reads or executes it.
 
 **Ownership:** the container runs as `${MERIDIAN_UID}:${MERIDIAN_GID}` (the deploy user, written by
 `install.sh`), the same convention Ivy uses, so the queue/results directories are writable without

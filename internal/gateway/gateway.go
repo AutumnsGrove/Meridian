@@ -55,8 +55,9 @@ type Deps struct {
 	Logger *log.Logger
 	// Version is the build version, reported by /healthz.
 	Version string
-	// ConfigDir is the directory holding config.yaml; its icons/ subdirectory is served. An empty
-	// directory means no icon resolves.
+	// ConfigDir is the directory holding config.yaml; its icons/ subdirectory is served, and its
+	// cache/icons/ subdirectory holds the icons fetched from apps (decision #111). An empty directory
+	// means no icon resolves.
 	ConfigDir string
 	// Static is the built app. A nil Static serves web.FS(), the app embedded in this binary.
 	Static fs.FS
@@ -92,6 +93,7 @@ func Routes(deps Deps) []Route {
 		{Pattern: "GET /api/control/status", Handler: controlStatus(deps)},
 		{Pattern: "GET /api/update", Handler: updateStatus(deps)},
 		{Pattern: "GET /icons/{file}", Handler: icons(deps)},
+		{Pattern: "GET /icons/cached/{file}", Handler: cachedIcons(deps)},
 		{Pattern: "/", Handler: static(deps)},
 	}
 }

@@ -36,6 +36,15 @@ describe('AppIcon', () => {
 		expect(tile.getAttribute('style')).toContain('oklch(44% 0.09');
 	});
 
+	test('stands in the first letter when a fetched icon has never been cached', () => {
+		const { container } = render(AppIcon, {
+			service: { ...service, icon: {} }
+		});
+
+		expect(container.querySelector('img')).toBeNull();
+		expect(container.textContent?.trim()).toBe('G');
+	});
+
 	test('stands in the first letter when a glyph name does not exist', async () => {
 		const { container } = render(AppIcon, {
 			service: { ...service, icon: { lucide: 'no-such-glyph-anywhere' } }

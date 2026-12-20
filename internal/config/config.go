@@ -4,6 +4,7 @@ package config
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -155,10 +156,12 @@ type ServiceControl struct {
 	NoUpdateReason string   `yaml:"no_update_reason"`
 }
 
-// Icon is a lucide name or a local image path, never both (decision #43).
+// Icon is a lucide name, a local image path or the URL of an icon the gateway fetches and caches,
+// never more than one (decisions #43, #111).
 type Icon struct {
 	Lucide string
 	Image  string
+	URL    string
 }
 
 // Duration is a Go duration written as a YAML string ("15s", "2m").
@@ -203,13 +206,18 @@ func (probe *Probe) Has(key string) bool {
 	return ok
 }
 
-// UnmarshalYAML decodes either a lucide name or {image: path}.
+// UnmarshalYAML decodes a lucide name, an http(s) URL to fetch, or {image: path}. A scalar with a
+// scheme is a URL; a lucide name never contains one.
 func (icon *Icon) UnmarshalYAML(node *yaml.Node) error {
 	switch node.Kind {
 	case yaml.ScalarNode:
 		var name string
 		if err := node.Decode(&name); err != nil {
 			return err
+		}
+		if strings.Contains(name, "://") {
+			*icon = Icon{URL: name}
+			return nil
 		}
 		*icon = Icon{Lucide: name}
 		return nil
@@ -230,7 +238,7 @@ func (icon *Icon) UnmarshalYAML(node *yaml.Node) error {
 		*icon = Icon{Image: path}
 		return nil
 	default:
-		return fmt.Errorf("icon must be a lucide name or {image: path}")
+		return fmt.Errorf("icon must be a lucide name, an http(s) URL or {image: path}")
 	}
 }
 

@@ -2,6 +2,7 @@ package probe
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log"
 	"reflect"
@@ -18,6 +19,10 @@ const minimumPollInterval = time.Second
 // cycleTimeout bounds one service's whole cycle: its health probe and every vital together. A service
 // slower than this is reported as a timeout rather than waited for (ARCHITECTURE.md "Polling model").
 const cycleTimeout = config.MaxPollTimeout
+
+// iconTimeout bounds one icon refresh. It is its own budget, so a slow icon endpoint eats neither the
+// health probe's time nor the next tick.
+const iconTimeout = 8 * time.Second
 
 // The stagger that keeps the start-up burst off one second: each service is delayed a little more
 // than the last, up to a cap.
@@ -81,6 +86,10 @@ type poller struct {
 	want     bool
 	cancel   context.CancelFunc
 	finished chan struct{}
+	// icon carries a service to this poller's own icon goroutine, so a refresh never sits inside the
+	// probe cycle a page load or the next tick waits on (decision #111). One slot: a queued request is
+	// replaced by the newest service, never queued twice.
+	icon chan config.Service
 }
 
 // NewScheduler builds a scheduler. A nil clock field falls back to the real clock, and a nil logger
@@ -244,9 +253,11 @@ func (scheduler *Scheduler) startLocked(ctx context.Context, service config.Serv
 		nudge:    make(chan struct{}, 1),
 		cancel:   cancel,
 		finished: make(chan struct{}),
+		icon:     make(chan config.Service, 1),
 	}
 	scheduler.runs[service.ID] = poller
 	go scheduler.runLoop(runCtx, poller)
+	go scheduler.iconLoop(runCtx, poller)
 }
 
 // runLoop polls once, then waits for the interval the last touch asks for, a nudge, or the run
@@ -317,6 +328,66 @@ func (scheduler *Scheduler) pollOnce(ctx context.Context, poller *poller) {
 	merged := Merge(previous, health, vitals, scheduler.clock.Now())
 	scheduler.store.Update(poller.id, merged)
 	scheduler.logTransition(poller, previous, merged)
+	scheduler.requestIcon(poller)
+}
+
+// requestIcon hands this service to its icon goroutine without waiting, once its probe result is
+// stored. A page load waiting on a fresh result and the next tick both go ahead while an app's icon
+// endpoint hangs (decision #111). A request already queued is replaced, so the goroutine is
+// single-flight and always refreshes from the newest config.
+func (scheduler *Scheduler) requestIcon(poller *poller) {
+	if poller.service.Icon.URL == "" {
+		return
+	}
+	select {
+	case <-poller.icon:
+	default:
+	}
+	poller.icon <- poller.service
+}
+
+// iconLoop owns one service's icon refreshes, off the probe cycle. A failure is logged once, when it
+// appears or its reason changes: a locked or dead endpoint must not write a line every tick.
+func (scheduler *Scheduler) iconLoop(ctx context.Context, poller *poller) {
+	lastErr := ""
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case service := <-poller.icon:
+			env, _ := scheduler.envFor()
+			if env.Icon == nil {
+				continue
+			}
+			err := scheduler.refreshIcon(ctx, env.Icon, service)
+			if ctx.Err() != nil {
+				// A stopped poller says nothing about the icon: the box is shutting down or reloading.
+				return
+			}
+			message := ""
+			if err != nil {
+				message = "icon for " + service.ID + ": " + err.Error()
+			}
+			if message != "" && message != lastErr {
+				scheduler.log.Print(message)
+			}
+			lastErr = message
+		}
+	}
+}
+
+// refreshIcon runs one refresh inside its own deadline, containing a panic the way pollOnce contains
+// a probe's, so one broken icon seam cannot take the process down.
+func (scheduler *Scheduler) refreshIcon(ctx context.Context, icon func(context.Context, config.Service) error, service config.Service) (err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			scheduler.log.Printf("icon panic: service %s: %v", service.ID, recovered)
+			err = errors.New("icon refresh panicked")
+		}
+	}()
+	iconCtx, cancel := context.WithTimeout(ctx, iconTimeout)
+	defer cancel()
+	return icon(iconCtx, service)
 }
 
 // logTransition writes the one log line a service's status change earns, and nothing when it did not

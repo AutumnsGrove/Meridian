@@ -84,7 +84,6 @@ describe('parseStatus', () => {
 			name: 'icon names two sources',
 			mutate: (doc) => void (firstService(doc).icon = { lucide: 'mail', image: '/icons/a.png' })
 		},
-		{ name: 'icon names none', mutate: (doc) => void (firstService(doc).icon = {}) },
 		{
 			name: 'checked_at is not a timestamp',
 			mutate: (doc) => void (firstService(doc).checked_at = 0)
@@ -116,6 +115,16 @@ describe('parseStatus', () => {
 		if (!result.ok) {
 			expect(result.error).not.toBe('');
 		}
+	});
+
+	test('accepts a tile whose fetched icon is not cached yet, which the shelf draws as a letter', () => {
+		const doc = golden('status.all-ok.golden.json');
+		firstService(doc).icon = {};
+
+		const result = parseStatus(doc);
+
+		expect(result.ok).toBe(true);
+		if (result.ok) expect(result.value.sections[0].services[0].icon).toEqual({});
 	});
 
 	test('accepts a null host and a null control, because both mean "nothing to show"', () => {
