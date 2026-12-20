@@ -1,6 +1,8 @@
 package gateway_test
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -177,4 +179,102 @@ func FuzzIconName(f *testing.F) {
 			t.Fatalf("IconNameAllowed(%q) is not a base name", name)
 		}
 	})
+}
+
+// withCachedIcons gives the gateway a config directory whose cache/icons/ holds the given fetched art.
+func (hub *testGateway) withCachedIcons(t *testing.T, files map[string][]byte) string {
+	t.Helper()
+	dir := t.TempDir()
+	cache := filepath.Join(dir, "cache", "icons")
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatalf("create the icon cache: %v", err)
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(cache, name), content, 0o600); err != nil {
+			t.Fatalf("write cached icon %s: %v", name, err)
+		}
+	}
+	hub.deps.ConfigDir = dir
+	return cache
+}
+
+func TestHandler_ServesACachedIconWithItsSniffedType(t *testing.T) {
+	gw := newTestGateway(t)
+	gw.withCachedIcons(t, map[string][]byte{"sepia": pngBytes})
+
+	response := gw.hostRequest(t, "hub.example.org", "/icons/cached/sepia")
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %q)", response.Code, response.Body.String())
+	}
+	if got := response.Header().Get("Content-Type"); got != "image/png" {
+		t.Fatalf("Content-Type = %q, want image/png read from the bytes, not from a name", got)
+	}
+	if got := response.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Fatalf("Cache-Control = %q, want no-cache so redrawn art shows on the next load", got)
+	}
+	if !bytes.Equal(response.Body.Bytes(), pngBytes) {
+		t.Fatalf("body = %q, want the cached bytes", response.Body.String())
+	}
+}
+
+func TestHandler_RefusesACachedIconThatIsNotThereOrNotRaster(t *testing.T) {
+	gw := newTestGateway(t)
+	gw.withCachedIcons(t, map[string][]byte{
+		"sepia":  pngBytes,
+		"page":   []byte("<html><body>login</body></html>"),
+		"vector": []byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`),
+	})
+
+	for _, target := range []string{
+		"/icons/cached/missing",
+		"/icons/cached/sepia.png",
+		"/icons/cached/Sepia",
+		"/icons/cached/page",
+		"/icons/cached/vector",
+	} {
+		response := gw.hostRequest(t, "hub.example.org", target)
+		if response.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404", target, response.Code)
+		}
+	}
+}
+
+func TestHandler_OffersAURLIconOnlyOnceItsArtIsCached(t *testing.T) {
+	const document = `
+listen: 127.0.0.1:8891
+server:
+  allowed_hosts: [hub.example.org]
+sections:
+  - {id: services, title: Services}
+services:
+  - {id: sepia, name: Sepia, section: services, icon: "https://sepia.example.org/icon-192.png",
+     url: https://sepia.example.org, probes: {health: {kind: self}}}
+`
+	iconFor := func(t *testing.T, gw *testGateway) gateway.IconStatus {
+		t.Helper()
+		response := gw.request(t, http.MethodGet, "http://hub.example.org/api/status", nil)
+		if response.Code != http.StatusOK {
+			t.Fatalf("status = %d (body %q)", response.Code, response.Body.String())
+		}
+		var body gateway.StatusResponse
+		if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+			t.Fatalf("decode the status: %v", err)
+		}
+		return body.Sections[0].Services[0].Icon
+	}
+
+	uncached := newTestGateway(t)
+	uncached.cfg = parseGatewayConfig(t, document)
+	uncached.withCachedIcons(t, map[string][]byte{})
+	if got := iconFor(t, uncached); got.Image != "" || got.Lucide != "" {
+		t.Errorf("icon = %+v, want neither: with nothing cached the tile falls back to its letter", got)
+	}
+
+	cached := newTestGateway(t)
+	cached.cfg = parseGatewayConfig(t, document)
+	cached.withCachedIcons(t, map[string][]byte{"sepia": pngBytes})
+	if got := iconFor(t, cached); got.Image != "/icons/cached/sepia" || got.Lucide != "" {
+		t.Errorf("icon = %+v, want the gateway's cached copy", got)
+	}
 }

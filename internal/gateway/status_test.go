@@ -617,3 +617,29 @@ func FuzzBuildStatus(f *testing.F) {
 		}
 	})
 }
+
+func TestBuildStatus_ResolvesAURLIconOnlyWhenItsArtIsCached(t *testing.T) {
+	const document = `
+listen: 127.0.0.1:8891
+server:
+  allowed_hosts: [hub.example.org]
+sections:
+  - {id: services, title: Services}
+services:
+  - {id: sepia, name: Sepia, section: services, icon: "https://sepia.example.org/icon-192.png",
+     url: https://sepia.example.org, probes: {health: {kind: self}}}
+`
+	cfg := parseGatewayConfig(t, document)
+
+	cached := gateway.BuildStatus(cfg, nil, nil, testNow, gateway.StatusInputs{
+		IconCached: func(id string) bool { return id == "sepia" },
+	})
+	if got := cached.Sections[0].Services[0].Icon; got.Image != "/icons/cached/sepia" || got.Lucide != "" {
+		t.Errorf("icon = %+v, want the cached copy at /icons/cached/sepia", got)
+	}
+
+	uncached := gateway.BuildStatus(cfg, nil, nil, testNow, gateway.StatusInputs{})
+	if got := uncached.Sections[0].Services[0].Icon; got.Image != "" || got.Lucide != "" {
+		t.Errorf("icon = %+v, want neither: with nothing cached the tile falls back to its letter", got)
+	}
+}

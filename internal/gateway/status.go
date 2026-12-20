@@ -3,10 +3,12 @@ package gateway
 import (
 	"context"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/autumnsgrove/meridian/internal/config"
+	iconcache "github.com/autumnsgrove/meridian/internal/icons"
 	"github.com/autumnsgrove/meridian/internal/probe"
 	"github.com/autumnsgrove/meridian/internal/wire"
 )
@@ -84,7 +86,8 @@ type ServiceStatus struct {
 	Control     *ServiceControl `json:"control"`
 }
 
-// IconStatus is a lucide name or a served image path, never both.
+// IconStatus is a lucide name or a served image path, never both. Neither means the tile shows its
+// first letter: a fetched icon that has never been cached (decision #111).
 type IconStatus struct {
 	Lucide string `json:"lucide,omitempty"`
 	Image  string `json:"image,omitempty"`
@@ -115,6 +118,10 @@ type StatusInputs struct {
 	ControlAvailable bool
 	// ControlReason explains why it does not, when it does not.
 	ControlReason string
+	// IconCached reports whether a fetched icon has been cached for this service id, so a URL icon
+	// resolves to the gateway's copy or falls back to the letter tile (decision #111). Nil means
+	// nothing is cached.
+	IconCached func(id string) bool
 }
 
 // BuildStatus assembles the contract. It is pure: no clock, no network, no store, so every rule the
@@ -145,7 +152,7 @@ func BuildStatus(cfg *config.Config, states map[string]probe.State, host *wire.H
 			if service.Section != section.ID {
 				continue
 			}
-			status := serviceStatus(service, states[service.ID], now)
+			status := serviceStatus(service, states[service.ID], now, in.IconCached)
 			services = append(services, status)
 			// A disabled service is configured off, so it is neither up nor part of the total.
 			if status.Status != probe.StatusDisabled {
@@ -185,13 +192,13 @@ func hostStatus(settings *config.HostStatus, host *wire.HostSnapshot, now time.T
 	}
 }
 
-func serviceStatus(service config.Service, state probe.State, now time.Time) ServiceStatus {
+func serviceStatus(service config.Service, state probe.State, now time.Time, cachedIcon func(string) bool) ServiceStatus {
 	status := probe.Derive(state, !service.Disabled)
 	return ServiceStatus{
 		ID:          service.ID,
 		Name:        service.Name,
 		Description: service.Description,
-		Icon:        iconStatus(service.Icon),
+		Icon:        iconStatus(service.Icon, service.ID, cachedIcon),
 		URL:         service.URL,
 		Status:      status,
 		Reason:      reasonFor(status, state),
@@ -201,12 +208,21 @@ func serviceStatus(service config.Service, state probe.State, now time.Time) Ser
 	}
 }
 
-// iconStatus serves a local image out of /icons/, which is where the gateway's icon route reads it.
-func iconStatus(icon config.Icon) IconStatus {
-	if icon.Image != "" {
+// iconStatus serves a local image out of /icons/, which is where the gateway's icon route reads it,
+// or the cached copy of a fetched icon out of /icons/cached/. A fetched icon with nothing cached yet
+// resolves to neither, which the browser draws as the letter tile (decision #111).
+func iconStatus(icon config.Icon, id string, cached func(string) bool) IconStatus {
+	switch {
+	case icon.Image != "":
 		return IconStatus{Image: "/icons/" + strings.TrimPrefix(icon.Image, "icons/")}
+	case icon.URL != "":
+		if cached != nil && cached(id) {
+			return IconStatus{Image: "/icons/cached/" + id}
+		}
+		return IconStatus{}
+	default:
+		return IconStatus{Lucide: icon.Lucide}
 	}
-	return IconStatus{Lucide: icon.Lucide}
 }
 
 // reasonFor is the sentence the tile shows. A down or unknown tile explains its health code; a
@@ -274,6 +290,11 @@ func status(deps Deps) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cfg, load := deps.current()
 		available, reason := deps.control()
+		cache := iconcache.Cache{Dir: filepath.Join(deps.ConfigDir, "cache", "icons")}
+		cachedIcon := func(id string) bool {
+			_, ok := cache.Path(id)
+			return ok
+		}
 
 		if cfg == nil {
 			// No configuration has ever loaded. The answer is still 200 with ok=false, because the
@@ -306,7 +327,7 @@ func status(deps Deps) http.Handler {
 		}
 
 		response := BuildStatus(cfg, states, host, deps.now(), StatusInputs{
-			Load: load, ControlAvailable: available, ControlReason: reason,
+			Load: load, ControlAvailable: available, ControlReason: reason, IconCached: cachedIcon,
 		})
 		writeJSON(w, http.StatusOK, response)
 	})

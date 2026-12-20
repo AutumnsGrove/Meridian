@@ -44,10 +44,11 @@ function parseIcon(value: unknown, path: string): Icon {
 	const fields = object(value, path);
 	const hasLucide = 'lucide' in fields;
 	const hasImage = 'image' in fields;
-	if (hasLucide === hasImage) refuse(path, 'exactly one of lucide or image');
-	return hasLucide
-		? { lucide: readString(fields, 'lucide', path) }
-		: { image: readString(fields, 'image', path) };
+	if (hasLucide && hasImage) refuse(path, 'at most one of lucide or image');
+	if (hasLucide) return { lucide: readString(fields, 'lucide', path) };
+	if (hasImage) return { image: readString(fields, 'image', path) };
+	// Neither: a fetched icon with nothing cached yet. The shelf draws the letter tile.
+	return {};
 }
 
 function parseVital(value: unknown, path: string): Vital {
