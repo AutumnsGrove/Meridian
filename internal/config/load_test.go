@@ -123,6 +123,15 @@ func TestParse_KeepsTheUpdateSignalDirectoryWhenWritten(t *testing.T) {
 	}
 }
 
+func TestParse_DecodesAnIconURL(t *testing.T) {
+	document := substitute(t, minimal, "icon: sparkles", "icon: https://app.example.org/icon-192.png")
+	parsed, _ := parse(t, document)
+
+	if got, want := parsed.Services[0].Icon, (config.Icon{URL: "https://app.example.org/icon-192.png"}); got != want {
+		t.Errorf("icon = %+v, want %+v", got, want)
+	}
+}
+
 func TestParse_LeavesUpdateNilWhenTheBlockIsAbsent(t *testing.T) {
 	parsed, _ := parse(t, minimal)
 	if parsed.Update != nil {

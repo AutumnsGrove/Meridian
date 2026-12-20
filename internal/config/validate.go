@@ -260,7 +260,7 @@ func (validator *validator) validateServices(parsed *Config) {
 		}
 		if !validIcon(service.Icon) {
 			validator.fail(path+".icon", CodeIconInvalid,
-				"icon must be a kebab-case lucide name or {image: icons/<file>.png}")
+				"icon must be a kebab-case lucide name, an http(s) URL or {image: icons/<file>.png}")
 		}
 		if service.URL != "" && !validHTTPURL(service.URL) {
 			validator.fail(path+".url", CodeServiceURLInvalid, "url must be an http or https URL")
@@ -479,15 +479,22 @@ func (validator *validator) validateServiceControl(path string, control *Service
 }
 
 func validIcon(icon Icon) bool {
-	switch {
-	case icon.Lucide != "" && icon.Image != "":
+	forms := 0
+	for _, set := range []bool{icon.Lucide != "", icon.Image != "", icon.URL != ""} {
+		if set {
+			forms++
+		}
+	}
+	if forms != 1 {
 		return false
+	}
+	switch {
 	case icon.Lucide != "":
 		return lucidePattern.MatchString(icon.Lucide)
 	case icon.Image != "":
 		return imagePattern.MatchString(icon.Image)
 	default:
-		return false
+		return validHTTPURL(icon.URL)
 	}
 }
 

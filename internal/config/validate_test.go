@@ -120,6 +120,24 @@ func brokenConfigs(t *testing.T) []brokenConfig {
 			code:     config.CodeIconInvalid,
 		},
 		{
+			name:     "icon url with the wrong scheme",
+			document: substitute(t, minimal, "icon: sparkles", `icon: "ftp://app.example.org/icon-192.png"`),
+			path:     "services[0].icon",
+			code:     config.CodeIconInvalid,
+		},
+		{
+			name:     "icon url carrying credentials",
+			document: substitute(t, minimal, "icon: sparkles", `icon: "https://user:secret@app.example.org/icon-192.png"`),
+			path:     "services[0].icon",
+			code:     config.CodeIconInvalid,
+		},
+		{
+			name:     "icon url without a host",
+			document: substitute(t, minimal, "icon: sparkles", `icon: "https:///icon-192.png"`),
+			path:     "services[0].icon",
+			code:     config.CodeIconInvalid,
+		},
+		{
 			name:     "icon missing",
 			document: substitute(t, minimal, "icon: sparkles", "icon: \"\""),
 			path:     "services[0].icon",
