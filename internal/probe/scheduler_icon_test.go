@@ -1,0 +1,104 @@
+package probe_test
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/autumnsgrove/meridian/internal/config"
+	"github.com/autumnsgrove/meridian/internal/probe"
+)
+
+// withIconURL swaps the letter icon of a generated service for a URL to fetch the art from.
+func withIconURL(t *testing.T, spec, iconURL string) string {
+	t.Helper()
+	if !strings.Contains(spec, "icon: activity") {
+		t.Fatalf("test setup: the service spec has no icon to replace: %q", spec)
+	}
+	return strings.Replace(spec, "icon: activity", `icon: "`+iconURL+`"`, 1)
+}
+
+func TestScheduler_RefreshesEachServicesIconOnItsTick(t *testing.T) {
+	up := newTestService(t, http.StatusOK)
+	spec := withIconURL(t, serviceSpec("app", up.url), "http://localhost:8893/icon-192.png")
+	cfg := schedulerConfig(t, slowPoll, spec+serviceSpec("letter", up.url))
+
+	var mu sync.Mutex
+	var refreshed []config.Service
+	env := probe.Env{
+		Fetch: newFetcher(),
+		Icon: func(_ context.Context, service config.Service) error {
+			mu.Lock()
+			defer mu.Unlock()
+			refreshed = append(refreshed, service)
+			return nil
+		},
+	}
+	_, store, clock := startScheduler(t, env, cfg, quietLogger())
+
+	// The second service waits out the stagger, so it parks on its timer before it polls.
+	eventually(t, "both pollers to park", func() bool { return clock.waiting() >= 2 })
+	clock.Advance(probe.Stagger(1))
+	eventually(t, "both services to be polled", func() bool { return len(store.Snapshot()) == 2 })
+	eventually(t, "the app's icon refresh", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(refreshed) == 1
+	})
+
+	mu.Lock()
+	got := refreshed[0]
+	mu.Unlock()
+	if got.ID != "app" {
+		t.Errorf("refreshed the icon for %q, want app: a service whose icon is not a URL has nothing to fetch", got.ID)
+	}
+	if got.Icon.URL != "http://localhost:8893/icon-192.png" {
+		t.Errorf("refreshed with icon URL %q, want the one from config", got.Icon.URL)
+	}
+
+	// The next tick refreshes it again: a redrawn mark shows up without a restart.
+	clock.Advance(2 * time.Hour)
+	eventually(t, "the second icon refresh", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(refreshed) == 2
+	})
+}
+
+func TestScheduler_AnIconFailureIsLoggedOnceAndDoesNotStopTheProbe(t *testing.T) {
+	up := newTestService(t, http.StatusOK)
+	spec := withIconURL(t, serviceSpec("app", up.url), "http://localhost:8893/icon-192.png")
+	cfg := schedulerConfig(t, slowPoll, spec)
+
+	var attempts atomic.Int64
+	env := probe.Env{
+		Fetch: newFetcher(),
+		Icon: func(context.Context, config.Service) error {
+			attempts.Add(1)
+			return errors.New("icons: status 401")
+		},
+	}
+	buffer := &syncBuffer{}
+	_, store, clock := startScheduler(t, env, cfg, log.New(buffer, "", 0))
+
+	eventually(t, "the first icon failure", func() bool { return attempts.Load() == 1 })
+	eventually(t, "the log line for it", func() bool {
+		return strings.Contains(buffer.String(), "icon for app: icons: status 401")
+	})
+	eventually(t, "the probe result", func() bool {
+		state, ok := store.Snapshot()["app"]
+		return ok && state.Health.Status == probe.StatusOK
+	})
+
+	clock.Advance(2 * time.Hour)
+	eventually(t, "the second icon attempt", func() bool { return attempts.Load() == 2 })
+	if got := strings.Count(buffer.String(), "icons: status 401"); got != 1 {
+		t.Errorf("the same failure was logged %d times, want once: a locked endpoint must not write a line every tick", got)
+	}
+}

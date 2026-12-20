@@ -19,6 +19,10 @@ const minimumPollInterval = time.Second
 // slower than this is reported as a timeout rather than waited for (ARCHITECTURE.md "Polling model").
 const cycleTimeout = config.MaxPollTimeout
 
+// iconTimeout bounds one icon refresh. It is its own budget, so a slow icon endpoint eats neither the
+// health probe's time nor the next tick.
+const iconTimeout = 8 * time.Second
+
 // The stagger that keeps the start-up burst off one second: each service is delayed a little more
 // than the last, up to a cap.
 const (
@@ -81,6 +85,9 @@ type poller struct {
 	want     bool
 	cancel   context.CancelFunc
 	finished chan struct{}
+	// iconErr is the last icon failure, read and written only by this poller's own goroutine, so the
+	// same failure is logged once instead of every tick.
+	iconErr string
 }
 
 // NewScheduler builds a scheduler. A nil clock field falls back to the real clock, and a nil logger
@@ -317,6 +324,34 @@ func (scheduler *Scheduler) pollOnce(ctx context.Context, poller *poller) {
 	merged := Merge(previous, health, vitals, scheduler.clock.Now())
 	scheduler.store.Update(poller.id, merged)
 	scheduler.logTransition(poller, previous, merged)
+	scheduler.syncIcon(ctx, env, poller)
+}
+
+// syncIcon refreshes one service's cached tile art, when the box has an icon cache and the config
+// names a URL. It runs after the probe result is stored, on its own timeout, so the page never waits
+// on it. A failure is logged once, when it appears or its reason changes: a locked or dead endpoint
+// must not write a line every tick (decision #111).
+func (scheduler *Scheduler) syncIcon(ctx context.Context, env Env, poller *poller) {
+	if env.Icon == nil || poller.service.Icon.URL == "" {
+		return
+	}
+
+	iconCtx, cancel := context.WithTimeout(ctx, iconTimeout)
+	defer cancel()
+	err := env.Icon(iconCtx, poller.service)
+	if ctx.Err() != nil {
+		// A cancelled cycle says nothing about the icon: the box is shutting down or reloading.
+		return
+	}
+
+	message := ""
+	if err != nil {
+		message = "icon for " + poller.id + ": " + err.Error()
+	}
+	if message != "" && message != poller.iconErr {
+		scheduler.log.Print(message)
+	}
+	poller.iconErr = message
 }
 
 // logTransition writes the one log line a service's status change earns, and nothing when it did not

@@ -18,6 +18,7 @@ import (
 	"github.com/autumnsgrove/meridian/internal/config"
 	"github.com/autumnsgrove/meridian/internal/control"
 	"github.com/autumnsgrove/meridian/internal/gateway"
+	"github.com/autumnsgrove/meridian/internal/icons"
 	"github.com/autumnsgrove/meridian/internal/probe"
 	"github.com/autumnsgrove/meridian/internal/updater"
 	"github.com/autumnsgrove/meridian/internal/wire"
@@ -61,9 +62,16 @@ func Run(ctx context.Context, opts RunOptions, signals <-chan os.Signal, logger 
 	host := newHostReader()
 	host.SetPath(hostPath(cfg))
 
-	// One HTTP client for probes and the self-update check: no redirects, no cookie jar, every body
-	// capped (STANDARDS section 4).
+	// One HTTP client for probes, the self-update check and fetched icons: no redirects, no cookie
+	// jar, every body capped (STANDARDS section 4).
 	fetch := probe.NewHTTPFetcher(os.Getenv, probeUserAgent, maxProbeBody)
+
+	// Each app's own tile art, cached next to the config in a directory the container mounts
+	// writable (decision #111). The gateway serves the same directory at /icons/cached/.
+	iconCache := &icons.Cache{
+		Dir:   filepath.Join(filepath.Dir(path), "cache", "icons"),
+		Fetch: fetch,
+	}
 
 	store := &probe.Store{}
 	scheduler := probe.NewScheduler(
@@ -72,6 +80,7 @@ func Run(ctx context.Context, opts RunOptions, signals <-chan os.Signal, logger 
 			Resolve: probe.NewDNSResolver(),
 			Host:    host.Read,
 			Now:     time.Now,
+			Icon:    iconCache.Sync,
 		},
 		store,
 		probe.Clock{Now: time.Now, After: time.After},

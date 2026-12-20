@@ -53,6 +53,9 @@ type Env struct {
 	HostMaxAge time.Duration
 	// Now is the clock. A host probe with no clock cannot judge freshness, so it reports unknown.
 	Now func() time.Time
+	// Icon refreshes one service's cached tile art on its tick, when its icon is a URL to fetch. A
+	// nil Icon means this box serves no fetched icons (decision #111).
+	Icon func(ctx context.Context, service config.Service) error
 }
 
 // HealthRunner runs one health probe. It returns only ok, down or unknown.
