@@ -104,3 +104,50 @@ func TestScheduler_AnIconFailureIsLoggedOnceAndDoesNotStopTheProbe(t *testing.T)
 		t.Errorf("the same failure was logged %d times, want once: a locked endpoint must not write a line every tick", got)
 	}
 }
+
+func TestScheduler_ASlowIconDoesNotDelayTheProbeOrAPageLoad(t *testing.T) {
+	up := newTestService(t, http.StatusOK)
+	cfg := schedulerConfig(t, slowPoll, withIconURL(t, serviceSpec("app", up.url), "http://localhost:8893/icon-192.png"))
+
+	release := make(chan struct{})
+	refreshing := make(chan struct{}, 1)
+	env := probe.Env{
+		Fetch: newFetcher(),
+		Icon: func(ctx context.Context, _ config.Service) error {
+			select {
+			case refreshing <- struct{}{}:
+			default:
+			}
+			select {
+			case <-release:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+			return nil
+		},
+	}
+	scheduler, store, clock := startScheduler(t, env, cfg, quietLogger())
+	t.Cleanup(func() { close(release) })
+
+	eventually(t, "the icon refresh to start", func() bool { return len(refreshing) == 1 })
+	eventually(t, "the probe result", func() bool {
+		state, ok := store.Snapshot()["app"]
+		return ok && state.Health.Status == probe.StatusOK
+	})
+	eventually(t, "the poller to park on its next timer", func() bool { return clock.waiting() == 1 })
+
+	// The icon is still hanging. A page load that needs a fresh pass must still get one: EnsureFresh
+	// waits on the cycle's finished channel, which must not include the art.
+	clock.Advance(30 * time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	scheduler.EnsureFresh(ctx, time.Minute)
+	if ctx.Err() != nil {
+		t.Fatal("EnsureFresh waited for the blocked icon refresh")
+	}
+	if got := up.hits.Load(); got != 2 {
+		t.Fatalf("the service was polled %d times, want a fresh pass", got)
+	}
+	// A second waiter: the abandoned timer from before the nudge, and the new one the poller parked on.
+	eventually(t, "the poller to park again", func() bool { return clock.waiting() >= 2 })
+}

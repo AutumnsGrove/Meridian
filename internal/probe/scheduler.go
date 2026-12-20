@@ -2,6 +2,7 @@ package probe
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log"
 	"reflect"
@@ -85,9 +86,10 @@ type poller struct {
 	want     bool
 	cancel   context.CancelFunc
 	finished chan struct{}
-	// iconErr is the last icon failure, read and written only by this poller's own goroutine, so the
-	// same failure is logged once instead of every tick.
-	iconErr string
+	// icon carries a service to this poller's own icon goroutine, so a refresh never sits inside the
+	// probe cycle a page load or the next tick waits on (decision #111). One slot: a queued request is
+	// replaced by the newest service, never queued twice.
+	icon chan config.Service
 }
 
 // NewScheduler builds a scheduler. A nil clock field falls back to the real clock, and a nil logger
@@ -251,9 +253,11 @@ func (scheduler *Scheduler) startLocked(ctx context.Context, service config.Serv
 		nudge:    make(chan struct{}, 1),
 		cancel:   cancel,
 		finished: make(chan struct{}),
+		icon:     make(chan config.Service, 1),
 	}
 	scheduler.runs[service.ID] = poller
 	go scheduler.runLoop(runCtx, poller)
+	go scheduler.iconLoop(runCtx, poller)
 }
 
 // runLoop polls once, then waits for the interval the last touch asks for, a nudge, or the run
@@ -324,34 +328,66 @@ func (scheduler *Scheduler) pollOnce(ctx context.Context, poller *poller) {
 	merged := Merge(previous, health, vitals, scheduler.clock.Now())
 	scheduler.store.Update(poller.id, merged)
 	scheduler.logTransition(poller, previous, merged)
-	scheduler.syncIcon(ctx, env, poller)
+	scheduler.requestIcon(poller)
 }
 
-// syncIcon refreshes one service's cached tile art, when the box has an icon cache and the config
-// names a URL. It runs after the probe result is stored, on its own timeout, so the page never waits
-// on it. A failure is logged once, when it appears or its reason changes: a locked or dead endpoint
-// must not write a line every tick (decision #111).
-func (scheduler *Scheduler) syncIcon(ctx context.Context, env Env, poller *poller) {
-	if env.Icon == nil || poller.service.Icon.URL == "" {
+// requestIcon hands this service to its icon goroutine without waiting, once its probe result is
+// stored. A page load waiting on a fresh result and the next tick both go ahead while an app's icon
+// endpoint hangs (decision #111). A request already queued is replaced, so the goroutine is
+// single-flight and always refreshes from the newest config.
+func (scheduler *Scheduler) requestIcon(poller *poller) {
+	if poller.service.Icon.URL == "" {
 		return
 	}
+	select {
+	case <-poller.icon:
+	default:
+	}
+	poller.icon <- poller.service
+}
 
+// iconLoop owns one service's icon refreshes, off the probe cycle. A failure is logged once, when it
+// appears or its reason changes: a locked or dead endpoint must not write a line every tick.
+func (scheduler *Scheduler) iconLoop(ctx context.Context, poller *poller) {
+	lastErr := ""
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case service := <-poller.icon:
+			env, _ := scheduler.envFor()
+			if env.Icon == nil {
+				continue
+			}
+			err := scheduler.refreshIcon(ctx, env.Icon, service)
+			if ctx.Err() != nil {
+				// A stopped poller says nothing about the icon: the box is shutting down or reloading.
+				return
+			}
+			message := ""
+			if err != nil {
+				message = "icon for " + service.ID + ": " + err.Error()
+			}
+			if message != "" && message != lastErr {
+				scheduler.log.Print(message)
+			}
+			lastErr = message
+		}
+	}
+}
+
+// refreshIcon runs one refresh inside its own deadline, containing a panic the way pollOnce contains
+// a probe's, so one broken icon seam cannot take the process down.
+func (scheduler *Scheduler) refreshIcon(ctx context.Context, icon func(context.Context, config.Service) error, service config.Service) (err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			scheduler.log.Printf("icon panic: service %s: %v", service.ID, recovered)
+			err = errors.New("icon refresh panicked")
+		}
+	}()
 	iconCtx, cancel := context.WithTimeout(ctx, iconTimeout)
 	defer cancel()
-	err := env.Icon(iconCtx, poller.service)
-	if ctx.Err() != nil {
-		// A cancelled cycle says nothing about the icon: the box is shutting down or reloading.
-		return
-	}
-
-	message := ""
-	if err != nil {
-		message = "icon for " + poller.id + ": " + err.Error()
-	}
-	if message != "" && message != poller.iconErr {
-		scheduler.log.Print(message)
-	}
-	poller.iconErr = message
+	return icon(iconCtx, service)
 }
 
 // logTransition writes the one log line a service's status change earns, and nothing when it did not
