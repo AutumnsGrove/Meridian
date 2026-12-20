@@ -124,6 +124,10 @@ invisible by accident.
   seven loopback requests every 15s forever to keep a page nobody has open current is waste.
 - Timeouts: 4s per probe hard ceiling, 6s for the whole refresh cycle. Anything slower is reported
   as a timeout, not awaited.
+- **Tile icons are fetched, not bundled.** When a service's `icon` is an http(s) URL, the same tick
+  refreshes `cache/icons/<id>` after the probe result is stored, on its own 8s budget, so the page
+  never waits on an app's static files; a failed or non-raster answer keeps the last good copy
+  (decision #111).
 - **Stale-while-error:** the cache keeps the last good value and its age. A tile shows
   `0.5 GB · 2m ago` greyed out rather than `—`, because "the number I saw two minutes ago" is more
   useful than an absence, as long as the age is visible.
