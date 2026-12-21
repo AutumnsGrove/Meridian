@@ -7,7 +7,10 @@
 # Base images are pinned by digest and kept fresh by Dependabot. When bumping one, take the digest
 # from the registry's index manifest, not from a tag.
 
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS web
+# The web stage runs on $BUILDPLATFORM too: its output is plain js, css and html, the same on every
+# architecture, and building it under qemu made Node's V8 die with "Illegal instruction" on the arm64
+# leg of a multi-arch build — twice on 2026-12-20, once in CI and once in the release job.
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS web
 
 # The version CI and the lockfile were written with. pnpm refuses a different major silently, so it is
 # named here rather than left to corepack's default.
