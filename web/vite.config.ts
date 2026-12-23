@@ -1,6 +1,10 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { buildRevision } from '@autumnsgrove/shell/node';
+import { fileURLToPath } from 'node:url';
+
+const webRoot = fileURLToPath(new URL('.', import.meta.url));
 
 type SvelteKitOptions = Parameters<typeof sveltekit>[0];
 
@@ -35,6 +39,10 @@ export default defineConfig({
 	plugins: [
 		sveltekit({
 			adapter: adapter({ fallback: 'index.html' }),
+			// Pinned to the house digest of the build's sources (src/, static/, config, tsconfig and lockfile),
+			// so the shell cache turns over exactly when the build changes, two builds of the same source are
+			// byte-identical, and SvelteKit's _app/version.json moves on a source-only release too.
+			version: { name: buildRevision(webRoot) },
 			csp
 		})
 	],
