@@ -26,16 +26,4 @@ Rules:
 
 ## Open
 
-### Q1: an offline shell, or a written opt-out
-- **Asked:** 2026-12-15
-- **Context:** homelab project-start section 2.16 asks every installable app to precache its own shell with a
-  service worker (never `/api` or `/healthz`), or to write down why it does not. Meridian #51 added the
-  manifest and icons and left this half open. The shell is already served `no-cache` and the hashed assets
-  `immutable` (`internal/gateway/static.go`), which is the part of the rule that stops an installed app
-  painting an old build.
-- **Options:** A, opt out and say so here and in the intake line: every tile needs a live probe, so a shell
-  that opens offline shows a dashboard with nothing true on it. B, add a SvelteKit service worker that
-  precaches the build and never touches `/api`, `/icons` or `/healthz`.
-- **Recommendation:** A. Meridian is the front door for noticing the box is down; a shell that opens
-  without the box only moves the "cannot reach it" message from the browser to the page, and adds a cache
-  that has to be invalidated on every release.
+_None open._
