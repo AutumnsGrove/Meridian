@@ -34,7 +34,10 @@ services:
     restart: always
     command: ["--watch"]
     pids_limit: 64
+    # House standard 2.17 (issue #61): measured idle baseline 15.6 MiB (homelab/docs/meridian.md);
+    # 128 MiB is the blast radius and the 192 MiB memory+swap ceiling leaves 64 MiB of swap headroom.
     mem_limit: 128m
+    memswap_limit: 192m
     env_file:
       - .env
     healthcheck:

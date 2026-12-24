@@ -33,20 +33,21 @@ var composeWritable = []string{
 // composeService is only the fields the invariants look at. A field that is not here is not checked
 // by this rule, which is why the forbidden-substring scan below exists as well.
 type composeService struct {
-	Image       string   `yaml:"image"`
-	NetworkMode string   `yaml:"network_mode"`
-	User        string   `yaml:"user"`
-	ReadOnly    bool     `yaml:"read_only"`
-	Tmpfs       []string `yaml:"tmpfs"`
-	CapDrop     []string `yaml:"cap_drop"`
-	SecurityOpt []string `yaml:"security_opt"`
-	Restart     string   `yaml:"restart"`
-	Command     []string `yaml:"command"`
-	PidsLimit   int      `yaml:"pids_limit"`
-	MemLimit    string   `yaml:"mem_limit"`
-	EnvFile     []string `yaml:"env_file"`
-	Volumes     []string `yaml:"volumes"`
-	Healthcheck struct {
+	Image        string   `yaml:"image"`
+	NetworkMode  string   `yaml:"network_mode"`
+	User         string   `yaml:"user"`
+	ReadOnly     bool     `yaml:"read_only"`
+	Tmpfs        []string `yaml:"tmpfs"`
+	CapDrop      []string `yaml:"cap_drop"`
+	SecurityOpt  []string `yaml:"security_opt"`
+	Restart      string   `yaml:"restart"`
+	Command      []string `yaml:"command"`
+	PidsLimit    int      `yaml:"pids_limit"`
+	MemLimit     string   `yaml:"mem_limit"`
+	MemswapLimit string   `yaml:"memswap_limit"`
+	EnvFile      []string `yaml:"env_file"`
+	Volumes      []string `yaml:"volumes"`
+	Healthcheck  struct {
 		Test []string `yaml:"test"`
 	} `yaml:"healthcheck"`
 }
@@ -106,6 +107,7 @@ func checkComposeInvariants(root string) error {
 		{slices.Contains(service.Command, "--watch"), "command must enable --watch, so a config edit reloads without the kill API, which marks the container manually stopped (decision #100)"},
 		{service.PidsLimit > 0, "pids_limit must be set"},
 		{service.MemLimit != "", "mem_limit must be set"},
+		{service.MemswapLimit != "", "memswap_limit must be set so a leak cannot swap the board to death (house 2.17, issue #61)"},
 		{service.Image == "${MERIDIAN_IMAGE}", "image must be ${MERIDIAN_IMAGE} so the self-update can pin a digest in .env"},
 		{slices.Contains(service.EnvFile, ".env"), "env_file must name .env"},
 		{slices.Contains(service.Tmpfs, "/tmp"), "tmpfs must provide /tmp, the only writable path"},

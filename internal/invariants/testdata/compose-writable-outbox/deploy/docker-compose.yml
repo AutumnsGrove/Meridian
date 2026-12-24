@@ -26,6 +26,7 @@ services:
     command: ["--watch"]
     pids_limit: 64
     mem_limit: 128m
+    memswap_limit: 192m
     env_file:
       - .env
     healthcheck:

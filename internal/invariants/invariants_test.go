@@ -53,6 +53,7 @@ var hardConstraints = []struct {
 			"compose-bridge-network",
 			"compose-docker-socket",
 			"compose-published-port",
+			"compose-no-memswap",
 			"compose-writable-outbox",
 		},
 		check: checkComposeInvariants,
