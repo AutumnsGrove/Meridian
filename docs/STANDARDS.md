@@ -278,7 +278,8 @@ accepted): `go.yaml.in/yaml/v3`, `github.com/spf13/cobra`, `github.com/charmbrac
 
 **Web allowlist**: `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-static`, `vite`,
 `@fontsource-variable/lexend`, `@fontsource-variable/bricolage-grotesque` (decision #110),
-`@lucide/svelte`; dev only: `typescript`, `svelte-check`, `eslint`
+`@lucide/svelte`, `@autumnsgrove/shell` (decision #112: the house shell-caching service worker, bundled
+into the worker at build time); dev only: `typescript`, `svelte-check`, `eslint`
 (+ svelte plugin), `prettier` (+ svelte plugin), `vitest`, `@testing-library/svelte`, `jsdom`,
 `@playwright/test`, `@axe-core/playwright`, `fast-check`. The toolchain's required companions are
 allowed with the package that needs them (decision #72): `@sveltejs/vite-plugin-svelte`,

@@ -11,7 +11,7 @@
 		"dev": "vite dev",
 		"build": "vite build && touch build/.gitkeep",
 		"preview": "vite preview",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker/tsconfig.json --noEmit",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -20,6 +20,7 @@
 		"e2e": "playwright test"
 	},
 	"devDependencies": {
+		"@autumnsgrove/shell": "github:AutumnsGrove/shared-shell#c80cab1e2e629319052a8ee928b681ec7ab3fcc2",
 		"@axe-core/playwright": "^4.14.1",
 		"@eslint/js": "^10.0.1",
 		"@fontsource-variable/bricolage-grotesque": "^5.3.2",
