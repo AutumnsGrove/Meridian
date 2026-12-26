@@ -10,7 +10,7 @@
 # The web stage runs on $BUILDPLATFORM too: its output is plain js, css and html, the same on every
 # architecture, and building it under qemu made Node's V8 die with "Illegal instruction" on the arm64
 # leg of a multi-arch build — twice on 2026-12-20, once in CI and once in the release job.
-FROM --platform=$BUILDPLATFORM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS web
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS web
 
 # The version CI and the lockfile were written with. pnpm refuses a different major silently, so it is
 # named here rather than left to corepack's default.
@@ -24,7 +24,7 @@ RUN pnpm build
 
 # $BUILDPLATFORM runs the compiler natively and cross-compiles for $TARGETARCH, so the arm64 image
 # costs one compile instead of an emulated one.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS build
 
 WORKDIR /src
 
