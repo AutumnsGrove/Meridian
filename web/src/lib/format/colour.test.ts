@@ -7,6 +7,12 @@ function field(colour: [number, number, number], n: number, alpha = 255): number
 	return Array.from({ length: n }, () => [...colour, alpha]).flat();
 }
 
+/** How far apart two hues are on the wheel, in degrees. */
+function gap(one: number, two: number): number {
+	const d = Math.abs(one - two) % 360;
+	return Math.min(d, 360 - d);
+}
+
 describe('hueForId', () => {
 	test('is stable, so a service keeps its colour across reloads', () => {
 		expect(hueForId('gitea')).toBe(hueForId('gitea'));
@@ -40,6 +46,44 @@ describe('tintOf', () => {
 		expect(tint!.c).toBeGreaterThan(0.1);
 		expect(tint!.c).toBeCloseTo(mark.c, 2);
 		expect(Math.abs(tint!.h - mark.h)).toBeLessThan(2);
+	});
+
+	test('takes a colour from the icon when two hues cancel on the wheel', () => {
+		// Navy and gold sit almost opposite each other, so equal areas of them cancel and the angle
+		// of what is left is rounding noise (green for one pair, magenta for a shade of gold). The
+		// ship takes the strongest vote, which is always a colour in the icon.
+		const pairs: [[number, number, number], [number, number, number]][] = [
+			[
+				[0, 0, 105],
+				[255, 195, 45]
+			],
+			[
+				[0, 0, 105],
+				[240, 180, 15]
+			]
+		];
+		for (const [one, two] of pairs) {
+			const tint = tintOf(new Uint8ClampedArray([...field(one, 8), ...field(two, 8)]))!;
+			const marks = [one, two].map(([r, g, b]) => rgbToOklch({ r, g, b }));
+			const nearest = marks.reduce((best, mark) =>
+				gap(mark.h, tint.h) < gap(best.h, tint.h) ? mark : best
+			);
+
+			expect(gap(tint.h, nearest.h)).toBeLessThan(1);
+			expect(tint.c).toBeCloseTo(nearest.c, 2);
+		}
+	});
+
+	test('still averages two hues that agree', () => {
+		// Red and orange sit 30 degrees apart: their bisector is a real colour, not cancellation.
+		const tint = tintOf(
+			new Uint8ClampedArray([...field([255, 0, 0], 8), ...field([255, 128, 0], 8)])
+		)!;
+		const red = rgbToOklch({ r: 255, g: 0, b: 0 }).h;
+		const orange = rgbToOklch({ r: 255, g: 128, b: 0 }).h;
+
+		expect(tint.h).toBeGreaterThan(red);
+		expect(tint.h).toBeLessThan(orange);
 	});
 
 	test('weights each pixel by its alpha, so a transparent corner does not grey the colour', () => {

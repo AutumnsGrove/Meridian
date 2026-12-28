@@ -135,7 +135,8 @@ lights its app.
 in the browser: each visible pixel votes for its hue on the colour wheel, weighted by its chroma
 squared, and the result is pinned to the harbour's lightness so no ship is louder than another.
 Weighting by chroma rather than averaging the pixels keeps a dark app tile with a vivid mark in the
-mark's colour instead of the grey their average would be (decision #113). A Lucide glyph or a letter
+mark's colour instead of the grey their average would be, and when two near-opposite colours cancel
+the ship takes the icon's strongest vote so the hue is never an invented one (decisions #113, #114). A Lucide glyph or a letter
 tile has no colour of its own, so it sits on a tile whose hue is
 derived from the service id, from a fixed set that avoids the rose of `down`. No colour is
 configured and none is hard-coded (decision #38).

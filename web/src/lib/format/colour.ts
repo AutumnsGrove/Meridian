@@ -13,6 +13,9 @@ export const TILE_HUES = [60, 100, 140, 175, 200, 230, 255, 285, 315] as const;
 /** Below this chroma an icon is grey, and its ship is drawn grey rather than given a hue. */
 const GREY_CHROMA = 0.03;
 
+/** Under this resultant the votes on the wheel have cancelled and their angle is noise. */
+const CANCELLED = 0.35;
+
 /** One of TILE_HUES, the same for the same id on every load (FNV-1a over the UTF-16 code units). */
 export function hueForId(id: string): number {
 	let hash = 0x811c9dc5;
@@ -24,11 +27,13 @@ export function hueForId(id: string): number {
 }
 
 /**
- * The tint an image icon is painted with, or null when nothing in it is visible (decision #113).
- * Each visible pixel votes for its hue on the colour wheel, weighted by alpha and the square of its
- * chroma, so a dark tile with a vivid mark is painted in the mark's colour rather than the grey of
- * its average, and the hues of a two-tone icon do not cancel each other out. A grey icon casts no
- * weight and comes back with no chroma; the hue of a pixel that carries no chroma is noise.
+ * The tint an image icon is painted with, or null when nothing in it is visible (decisions #113,
+ * #114). Each visible pixel votes for its hue on the colour wheel, weighted by alpha and the square
+ * of its chroma, so a dark tile with a vivid mark is painted in the mark's colour rather than the
+ * grey of its average. When the votes cancel — two near-opposite colours of similar weight — the
+ * angle of what is left is rounding noise, so the icon is painted in its strongest vote instead. A
+ * grey icon casts no weight and comes back with no chroma; the hue of a pixel that carries no
+ * chroma is noise.
  */
 export function tintOf(pixels: Uint8ClampedArray): Tint | null {
 	let visible = false;
@@ -36,12 +41,18 @@ export function tintOf(pixels: Uint8ClampedArray): Tint | null {
 	let x = 0;
 	let y = 0;
 	let chroma = 0;
+	let strongest: Tint = { c: 0, h: 0 };
+	let strongestWeight = 0;
 	for (let i = 0; i + 3 < pixels.length; i += 4) {
 		const alpha = pixels[i + 3]!;
 		if (alpha === 0) continue;
 		visible = true;
 		const { c, h } = rgbToOklch({ r: pixels[i]!, g: pixels[i + 1]!, b: pixels[i + 2]! });
 		const w = alpha * c * c;
+		if (w > strongestWeight) {
+			strongestWeight = w;
+			strongest = { c, h };
+		}
 		const radians = (h * Math.PI) / 180;
 		x += Math.cos(radians) * w;
 		y += Math.sin(radians) * w;
@@ -50,6 +61,7 @@ export function tintOf(pixels: Uint8ClampedArray): Tint | null {
 	}
 	if (!visible) return null;
 	if (weight === 0) return { c: 0, h: 0 };
+	if (Math.hypot(x, y) / weight < CANCELLED) return strongest;
 	return {
 		c: chroma / weight,
 		h: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360
