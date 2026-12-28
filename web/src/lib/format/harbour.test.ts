@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import type { ServiceStatus } from '#lib/api/types';
 import { harbourLayout, HARBOUR_SIZES, type HarbourSize } from './harbour';
