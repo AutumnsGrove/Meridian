@@ -1,6 +1,11 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { averageRGB, hueForId, rgbToOklch, shipColour, TILE_HUES, tileColours } from './colour';
+import { hueForId, rgbToOklch, shipColour, TILE_HUES, tileColours, tintOf } from './colour';
+
+/** n pixels of one colour, alpha-encoded RGBA, ready for tintOf. */
+function field(colour: [number, number, number], n: number, alpha = 255): number[] {
+	return Array.from({ length: n }, () => [...colour, alpha]).flat();
+}
 
 describe('hueForId', () => {
 	test('is stable, so a service keeps its colour across reloads', () => {
@@ -23,34 +28,47 @@ describe('hueForId', () => {
 	});
 });
 
-describe('averageRGB', () => {
+describe('tintOf', () => {
+	test('takes a dark tile’s vivid mark, not the grey of its average', () => {
+		// One green mark on fifteen near-black pixels: the plain average is a dark, nearly
+		// colourless grey, which is what painted so many app icons grey.
+		const pixels = new Uint8ClampedArray([...field([20, 22, 26], 15), ...field([0, 200, 0], 1)]);
+		const tint = tintOf(pixels);
+		const mark = rgbToOklch({ r: 0, g: 200, b: 0 });
+
+		expect(tint).not.toBeNull();
+		expect(tint!.c).toBeGreaterThan(0.1);
+		expect(tint!.c).toBeCloseTo(mark.c, 2);
+		expect(Math.abs(tint!.h - mark.h)).toBeLessThan(2);
+	});
+
 	test('weights each pixel by its alpha, so a transparent corner does not grey the colour', () => {
-		// one opaque red pixel and one fully transparent white one
-		const pixels = new Uint8ClampedArray([255, 0, 0, 255, 255, 255, 255, 0]);
-		expect(averageRGB(pixels)).toEqual({ r: 255, g: 0, b: 0 });
+		const opaque = new Uint8ClampedArray(field([255, 0, 0], 1));
+		const withTransparent = new Uint8ClampedArray([...opaque, ...field([255, 255, 255], 4, 0)]);
+		expect(tintOf(withTransparent)).toEqual(tintOf(opaque));
 	});
 
-	test('averages opaque pixels evenly', () => {
-		const pixels = new Uint8ClampedArray([0, 0, 0, 255, 200, 100, 50, 255]);
-		expect(averageRGB(pixels)).toEqual({ r: 100, g: 50, b: 25 });
-	});
-
-	test('never leaves the 0 to 255 range, whatever bytes an image decodes to', () => {
-		fc.assert(
-			fc.property(fc.uint8Array({ maxLength: 64 }), (bytes) => {
-				const rgb = averageRGB(new Uint8ClampedArray(bytes));
-				if (rgb === null) return;
-				for (const channel of [rgb.r, rgb.g, rgb.b]) {
-					expect(channel).toBeGreaterThanOrEqual(0);
-					expect(channel).toBeLessThanOrEqual(255);
-				}
-			})
-		);
+	test('gives a grey icon no tint to paint with', () => {
+		const tint = tintOf(new Uint8ClampedArray(field([128, 128, 128], 4)));
+		expect(tint!.c).toBeLessThan(0.001);
 	});
 
 	test('has nothing to say about an image with no visible pixel', () => {
-		expect(averageRGB(new Uint8ClampedArray([9, 9, 9, 0]))).toBeNull();
-		expect(averageRGB(new Uint8ClampedArray([]))).toBeNull();
+		expect(tintOf(new Uint8ClampedArray([9, 9, 9, 0]))).toBeNull();
+		expect(tintOf(new Uint8ClampedArray([]))).toBeNull();
+	});
+
+	test('always returns a finite chroma and a hue on the wheel, whatever bytes an image decodes to', () => {
+		fc.assert(
+			fc.property(fc.uint8Array({ maxLength: 64 }), (bytes) => {
+				const tint = tintOf(new Uint8ClampedArray(bytes));
+				if (tint === null) return;
+				expect(Number.isFinite(tint.c)).toBe(true);
+				expect(tint.c).toBeGreaterThanOrEqual(0);
+				expect(tint.h).toBeGreaterThanOrEqual(0);
+				expect(tint.h).toBeLessThan(360);
+			})
+		);
 	});
 });
 
@@ -71,12 +89,15 @@ describe('rgbToOklch', () => {
 
 describe('shipColour', () => {
 	test('keeps an image icon’s hue but pins the lightness, so no ship is louder than another', () => {
-		expect(shipColour({ rgb: { r: 255, g: 0, b: 0 } })).toBe('oklch(60% 0.11 29)');
-		expect(shipColour({ rgb: { r: 0, g: 40, b: 0 } })).toMatch(/^oklch\(60% /);
+		const red = tintOf(new Uint8ClampedArray(field([255, 0, 0], 1)))!;
+		expect(shipColour({ tint: red })).toBe('oklch(60% 0.11 29)');
+		const muted = tintOf(new Uint8ClampedArray(field([0, 40, 0], 1)))!;
+		expect(shipColour({ tint: muted })).toMatch(/^oklch\(60% /);
 	});
 
 	test('draws a grey icon as a grey ship rather than inventing a hue', () => {
-		expect(shipColour({ rgb: { r: 128, g: 128, b: 128 } })).toBe('oklch(62% 0.015 240)');
+		const grey = tintOf(new Uint8ClampedArray(field([128, 128, 128], 1)))!;
+		expect(shipColour({ tint: grey })).toBe('oklch(62% 0.015 240)');
 	});
 
 	test('uses the derived hue for an icon with no colour of its own', () => {

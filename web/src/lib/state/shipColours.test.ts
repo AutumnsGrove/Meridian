@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { loadStatus } from '../../../test/golden';
 import type { Section } from '#lib/api/types';
+import type { Tint } from '#lib/format/colour';
 import { createShipColours } from './shipColours.svelte';
 
 const status = loadStatus('status.all-ok.golden.json');
@@ -19,7 +20,7 @@ const sections: Section[] = [
 
 describe('createShipColours', () => {
 	test('paints a ship from its image icon once the image has been measured', async () => {
-		const measure = vi.fn(async () => ({ r: 255, g: 0, b: 0 }));
+		const measure = vi.fn(async (): Promise<Tint> => ({ c: 0.25, h: 29 }));
 		const ships = createShipColours(measure);
 
 		ships.sync(sections);
@@ -30,7 +31,7 @@ describe('createShipColours', () => {
 	});
 
 	test('measures each image once, not on every poll', async () => {
-		const measure = vi.fn(async () => ({ r: 0, g: 0, b: 255 }));
+		const measure = vi.fn(async (): Promise<Tint> => ({ c: 0.2, h: 264 }));
 		const ships = createShipColours(measure);
 
 		ships.sync(sections);
@@ -41,7 +42,7 @@ describe('createShipColours', () => {
 	});
 
 	test('forgets an image’s paint once the icon is no longer that image', async () => {
-		const ships = createShipColours(async () => ({ r: 255, g: 0, b: 0 }));
+		const ships = createShipColours(async () => ({ c: 0.25, h: 29 }));
 
 		ships.sync(sections);
 		await vi.waitFor(() => expect(ships.colours['pictured']).toBeDefined());
@@ -58,8 +59,8 @@ describe('createShipColours', () => {
 	});
 
 	test('ignores a measurement that lands after the icon has changed', async () => {
-		let finish: (rgb: { r: number; g: number; b: number }) => void = () => {};
-		const slow = vi.fn(() => new Promise<{ r: number; g: number; b: number }>((r) => (finish = r)));
+		let finish: (tint: Tint) => void = () => {};
+		const slow = vi.fn(() => new Promise<Tint>((r) => (finish = r)));
 		const ships = createShipColours(slow);
 
 		ships.sync(sections);
@@ -70,14 +71,14 @@ describe('createShipColours', () => {
 			}
 		];
 		ships.sync(reloaded);
-		finish({ r: 255, g: 0, b: 0 });
+		finish({ c: 0.25, h: 29 });
 		await Promise.resolve();
 
 		expect(ships.colours['pictured']).toBeUndefined();
 	});
 
 	test('leaves a ship to its derived hue when the image cannot be read', async () => {
-		const measure = vi.fn(async () => null);
+		const measure = vi.fn(async (): Promise<Tint | null> => null);
 		const ships = createShipColours(measure);
 
 		ships.sync(sections);
