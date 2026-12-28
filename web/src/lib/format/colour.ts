@@ -4,11 +4,17 @@
 
 export type RGB = { r: number; g: number; b: number };
 
+/** An image icon's colour on the OKLCH wheel; the harbour pins the lightness itself. */
+export type Tint = { c: number; h: number };
+
 /** The hues a glyph or letter tile can take. None is near the rose of `down` (hue ~25). */
 export const TILE_HUES = [60, 100, 140, 175, 200, 230, 255, 285, 315] as const;
 
 /** Below this chroma an icon is grey, and its ship is drawn grey rather than given a hue. */
 const GREY_CHROMA = 0.03;
+
+/** Under this resultant the votes on the wheel have cancelled and their angle is noise. */
+const CANCELLED = 0.35;
 
 /** One of TILE_HUES, the same for the same id on every load (FNV-1a over the UTF-16 code units). */
 export function hueForId(id: string): number {
@@ -20,21 +26,46 @@ export function hueForId(id: string): number {
 	return TILE_HUES[hash % TILE_HUES.length]!;
 }
 
-/** The alpha-weighted average of RGBA pixels, or null when nothing in them is visible. */
-export function averageRGB(pixels: Uint8ClampedArray): RGB | null {
-	let r = 0;
-	let g = 0;
-	let b = 0;
+/**
+ * The tint an image icon is painted with, or null when nothing in it is visible (decisions #113,
+ * #114). Each visible pixel votes for its hue on the colour wheel, weighted by alpha and the square
+ * of its chroma, so a dark tile with a vivid mark is painted in the mark's colour rather than the
+ * grey of its average. When the votes cancel — two near-opposite colours of similar weight — the
+ * angle of what is left is rounding noise, so the icon is painted in its strongest vote instead. A
+ * grey icon casts no weight and comes back with no chroma; the hue of a pixel that carries no
+ * chroma is noise.
+ */
+export function tintOf(pixels: Uint8ClampedArray): Tint | null {
+	let visible = false;
 	let weight = 0;
+	let x = 0;
+	let y = 0;
+	let chroma = 0;
+	let strongest: Tint = { c: 0, h: 0 };
+	let strongestWeight = 0;
 	for (let i = 0; i + 3 < pixels.length; i += 4) {
 		const alpha = pixels[i + 3]!;
-		r += pixels[i]! * alpha;
-		g += pixels[i + 1]! * alpha;
-		b += pixels[i + 2]! * alpha;
-		weight += alpha;
+		if (alpha === 0) continue;
+		visible = true;
+		const { c, h } = rgbToOklch({ r: pixels[i]!, g: pixels[i + 1]!, b: pixels[i + 2]! });
+		const w = alpha * c * c;
+		if (w > strongestWeight) {
+			strongestWeight = w;
+			strongest = { c, h };
+		}
+		const radians = (h * Math.PI) / 180;
+		x += Math.cos(radians) * w;
+		y += Math.sin(radians) * w;
+		chroma += c * w;
+		weight += w;
 	}
-	if (weight === 0) return null;
-	return { r: Math.round(r / weight), g: Math.round(g / weight), b: Math.round(b / weight) };
+	if (!visible) return null;
+	if (weight === 0) return { c: 0, h: 0 };
+	if (Math.hypot(x, y) / weight < CANCELLED) return strongest;
+	return {
+		c: chroma / weight,
+		h: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360
+	};
 }
 
 function linear(channel: number): number {
@@ -61,9 +92,9 @@ const SHIP_GREY = 'oklch(62% 0.015 240)';
  * A ship's paint. The lightness is pinned and the chroma capped, so a vivid icon and a muted one
  * dock side by side without one shouting.
  */
-export function shipColour(source: { rgb: RGB } | { hue: number }): string {
+export function shipColour(source: { tint: Tint } | { hue: number }): string {
 	if ('hue' in source) return `oklch(60% 0.11 ${source.hue})`;
-	const { c, h } = rgbToOklch(source.rgb);
+	const { c, h } = source.tint;
 	if (c < GREY_CHROMA) return SHIP_GREY;
 	return `oklch(60% ${Number(Math.min(c, 0.11).toFixed(3))} ${Math.round(h)})`;
 }

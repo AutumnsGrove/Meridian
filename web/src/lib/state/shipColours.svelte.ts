@@ -1,12 +1,12 @@
-// Ship paint for the harbour (decision #109). An image icon is measured once in the browser and its
-// average colour, pinned to the harbour's lightness, paints its ship. Everything else is left to its
+// Ship paint for the harbour (decisions #109, #113). An image icon is measured once in the browser
+// and its tint, pinned to the harbour's lightness, paints its ship. Everything else is left to its
 // derived hue, which the harbour fills in itself.
 
 import type { Section } from '#lib/api/types';
-import { averageRGB, shipColour, type RGB } from '#lib/format/colour';
+import { shipColour, tintOf, type Tint } from '#lib/format/colour';
 
-/** Reads an image's average colour through a 16px canvas, or null when it cannot be read. */
-export function measureImage(src: string): Promise<RGB | null> {
+/** Reads an image's tint through a 16px canvas, or null when it cannot be read. */
+export function measureImage(src: string): Promise<Tint | null> {
 	return new Promise((resolve) => {
 		if (typeof Image === 'undefined') return resolve(null);
 		const image = new Image();
@@ -18,7 +18,7 @@ export function measureImage(src: string): Promise<RGB | null> {
 			if (!context) return resolve(null);
 			context.drawImage(image, 0, 0, 16, 16);
 			try {
-				resolve(averageRGB(context.getImageData(0, 0, 16, 16).data));
+				resolve(tintOf(context.getImageData(0, 0, 16, 16).data));
 			} catch {
 				resolve(null);
 			}
@@ -28,7 +28,7 @@ export function measureImage(src: string): Promise<RGB | null> {
 	});
 }
 
-export function createShipColours(measure: (src: string) => Promise<RGB | null> = measureImage) {
+export function createShipColours(measure: (src: string) => Promise<Tint | null> = measureImage) {
 	const colours = $state<Record<string, string>>({});
 	// The image each service's paint belongs to. Bookkeeping, not state: nothing renders from it, so it
 	// is a plain record rather than reactive.
@@ -49,8 +49,8 @@ export function createShipColours(measure: (src: string) => Promise<RGB | null> 
 				continue;
 			}
 			painting[service.id] = image;
-			void measure(image).then((rgb) => {
-				if (rgb && painting[service.id] === image) colours[service.id] = shipColour({ rgb });
+			void measure(image).then((tint) => {
+				if (tint && painting[service.id] === image) colours[service.id] = shipColour({ tint });
 			});
 		}
 	}
