@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { averageRGB, hueForId, rgbToOklch, shipColour, TILE_HUES, tileColours } from './colour';
 
